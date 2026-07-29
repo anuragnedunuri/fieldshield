@@ -15,6 +15,14 @@ playwright-report/
 test-results/
 .env
 
+# Build output produced by the measurement harnesses. These are rebuilt by the
+# benchmark and CSP Playwright configs on every run and must not be committed.
+dist-bench/
+dist-csp/
+
+# npm pack output
+*.tgz
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

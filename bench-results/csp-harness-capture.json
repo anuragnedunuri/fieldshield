@@ -1,0 +1,93 @@
+{
+  "probe": {
+    "resolved": true,
+    "values": {
+      "ssn": "",
+      "dob": "",
+      "notes": ""
+    },
+    "lengths": {
+      "ssn": 0,
+      "dob": 0,
+      "notes": 0
+    },
+    "error": null
+  },
+  "single": {
+    "resolved": false,
+    "value": null,
+    "error": "Error: [FieldShield] getSecureValue timed out after 3000ms."
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "Creating a worker from 'blob:http://localhost:4174/79afc22e-9e60-49ff-b754-6a4bebd1c2d8' violates the following Content Security Policy directive: \"worker-src 'none'\". The action has been blocked.",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:8:0"
+    },
+    {
+      "type": "error",
+      "text": "Creating a worker from 'blob:http://localhost:4174/be5001c8-887d-4e54-817a-ff0845920c93' violates the following Content Security Policy directive: \"worker-src 'none'\". The action has been blocked.",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:8:0"
+    },
+    {
+      "type": "error",
+      "text": "Creating a worker from 'blob:http://localhost:4174/c9ecde7f-2fb0-4f5c-99c3-04a40af4a8b6' violates the following Content Security Policy directive: \"worker-src 'none'\". The action has been blocked.",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:8:0"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:8:40620"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:8:40620"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:8:40620"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"ssn\" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.\n    at http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:9:41485",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:11:5153"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"dob\" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.\n    at http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:9:41485",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:11:5153"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"notes\" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.\n    at http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:9:41485",
+      "location": "http://localhost:4174/assets/collectSecureValue-DMQmVKfS.js:11:5153"
+    }
+  ],
+  "pageErrors": [],
+  "violations": [
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    },
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    },
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    }
+  ],
+  "unhandled": []
+}

@@ -1,0 +1,34 @@
+
+====================================================================================================
+DOUBLE PLACEHOLDER RENDERING
+====================================================================================================
+browser      : chromium 145.0.7632.6
+display mode : HEADLESS
+page         : demo app (index.html), production build
+
+----------------------------------------------------------------------------------------------------
+BOTH PLACEHOLDER SOURCES PRESENT IN THE DOM
+----------------------------------------------------------------------------------------------------
+  native placeholder attribute : "Enter clinical observations…"
+  overlay placeholder span     : true "Enter clinical observations…"
+
+  native ::placeholder color   : rgba(0, 0, 0, 0)
+  native ::placeholder font    : ui-monospace
+  overlay span color           : rgb(61, 90, 122)
+  overlay span font            : ui-monospace
+  real input font              : ui-monospace
+
+  input rect                   : {"x":58,"y":389.9,"w":772,"h":58}
+  span  rect                   : {"x":70,"y":399.9,"w":229.7,"h":16}
+  the two occupy the same area : true
+
+  => native placeholder is SUPPRESSED (transparent); the overlay span is the sole visible placeholder
+
+----------------------------------------------------------------------------------------------------
+WITH THE SUPPRESSION REMOVED (pre-fix state)
+----------------------------------------------------------------------------------------------------
+  native ::placeholder color   : rgba(0, 0, 0, 0.55)
+  both placeholder renderings are now painted in the same box, one from the
+  input element and one from the overlay span.
+  screenshots: bench-results/placeholder-fixed.png, placeholder-unsuppressed.png
+====================================================================================================

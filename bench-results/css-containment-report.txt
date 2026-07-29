@@ -1,0 +1,33 @@
+
+========================================================================================================
+F1 INVESTIGATION — CSS containment on an ancestor of FieldShieldInput
+========================================================================================================
+browser      : chromium 145.0.7632.6
+display mode : HEADLESS
+build        : production Vite build, csp-harness.html
+method       : 'contain' applied to #root via injected stylesheet;
+               overlay geometry and per-frame mask staleness measured
+typed value  : "ABCDEF" (matches no built-in pattern, so the
+               mask layer renders these literal characters)
+
+--------------------------------------------------------------------------------------------------------
+GEOMETRY — mask layer rect minus real input rect (0,0,0,0 = perfectly aligned)
+--------------------------------------------------------------------------------------------------------
+  none      dx=     0 dy=     0 dw=     0 dh=     0  vis=true  z=auto wrapperIsCB=true  #root=1264x397.4    collapsed=false interactive=true
+  layout    dx=     0 dy=     0 dw=     0 dh=     0  vis=true  z=auto wrapperIsCB=true  #root=1264x397.4    collapsed=false interactive=true
+  paint     dx=     0 dy=     0 dw=     0 dh=     0  vis=true  z=auto wrapperIsCB=true  #root=1264x397.4    collapsed=false interactive=true
+  style     dx=     0 dy=     0 dw=     0 dh=     0  vis=true  z=auto wrapperIsCB=true  #root=1264x397.4    collapsed=false interactive=true
+  content   dx=     0 dy=     0 dw=     0 dh=     0  vis=true  z=auto wrapperIsCB=true  #root=1264x397.4    collapsed=false interactive=true
+  strict    dx=     0 dy=     0 dw=     0 dh=     0  vis=true  z=auto wrapperIsCB=true  #root=1264x0        collapsed=true  interactive=false
+
+--------------------------------------------------------------------------------------------------------
+STALENESS — frames/ms the mask layer kept showing old text after input.value changed
+--------------------------------------------------------------------------------------------------------
+  none      backspace: dom@   4.9ms mask@  21.5ms stale=  16.6ms/ 1f  |  clearAll: stale=  nullms/nullf  maskAfterTyping="ABCDEF" maskAfterClear=""
+  layout    backspace: dom@   2.4ms mask@  18.5ms stale=  16.1ms/ 1f  |  clearAll: stale=  nullms/nullf  maskAfterTyping="ABCDEF" maskAfterClear=""
+  paint     backspace: dom@   7.5ms mask@  23.5ms stale=    16ms/ 1f  |  clearAll: stale=  18.1ms/ 2f  maskAfterTyping="ABCDEF" maskAfterClear=""
+  style     backspace: dom@     3ms mask@  18.7ms stale=  15.7ms/ 1f  |  clearAll: stale=  nullms/nullf  maskAfterTyping="ABCDEF" maskAfterClear=""
+  content   backspace: dom@   9.2ms mask@  25.8ms stale=  16.6ms/ 1f  |  clearAll: stale=  nullms/nullf  maskAfterTyping="ABCDEF" maskAfterClear=""
+  strict    backspace: dom@  nullms mask@  nullms stale=  nullms/nullf  |  clearAll: stale=  nullms/nullf  maskAfterTyping=null maskAfterClear=null
+
+========================================================================================================

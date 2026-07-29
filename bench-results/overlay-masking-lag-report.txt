@@ -1,0 +1,42 @@
+
+====================================================================================================
+MASK-LAYER DOM EXPOSURE AND MASKING LAG
+====================================================================================================
+browser      : chromium 145.0.7632.6
+display mode : HEADLESS
+build        : production Vite build, csp-harness.html
+value        : "123-45-6789" (matches the built-in SSN pattern)
+sampling     : once per animation frame
+
+The mask layer is a DOM text node. It renders the Worker's `masked` output,
+which is the typed text with DETECTED spans replaced by block characters.
+Before a pattern matches, that node holds the literal typed characters.
+
+----------------------------------------------------------------------------------------------------
+  CASE A — typed character by character (60ms cadence)
+    value complete (DOM len 11) at : 699.2ms
+    blocks first visible in overlay at  : 716ms
+    MASKING LAG                        : 16.8ms / 1 frame(s)
+    MAX PLAINTEXT PREFIX in mask node  : 10 of 11 chars
+    FULL value ever unmasked in node?  : false
+    frames showing >=4 plaintext chars : 30 of 84
+    duration plaintext was in the DOM  : 483.1ms
+    longest such node content          : "123-45-678"
+
+  CASE B — pasted in one operation
+    value complete (DOM len 11) at : 0ms
+    blocks first visible in overlay at  : 18.1ms
+    MASKING LAG                        : 18.1ms / 1 frame(s)
+    MAX PLAINTEXT PREFIX in mask node  : 0 of 11 chars
+    FULL value ever unmasked in node?  : false
+    frames showing >=4 plaintext chars : 0 of 49
+
+----------------------------------------------------------------------------------------------------
+DOM SCRAPE, one character before the pattern completes
+----------------------------------------------------------------------------------------------------
+  input.value                  : "xxxxxxxxxx"
+  mask layer .textContent      : "123-45-678"
+  mask layer .innerHTML        : "123-45-678"
+  plaintext prefix recoverable : 10 of 11 chars
+  appears in document.body.innerText : true
+====================================================================================================

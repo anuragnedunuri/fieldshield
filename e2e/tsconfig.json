@@ -1,0 +1,24 @@
+{
+  "//": [
+    "Scoped tsconfig for the Playwright e2e suite.",
+    "Deliberately NOT referenced from the root tsconfig.json: `npm run build`",
+    "runs `tsc -b`, which would then typecheck the e2e suite and couple the",
+    "library build to the test suite. The editor's language service picks this",
+    "up automatically for files under e2e/, which is all it is for."
+  ],
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "moduleDetection": "force"
+  },
+  "include": ["**/*.ts"]
+}

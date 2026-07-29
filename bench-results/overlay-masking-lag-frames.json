@@ -1,0 +1,810 @@
+{
+  "typed": [
+    {
+      "t": 505.09999990463257,
+      "mask": "",
+      "dom": "x",
+      "unsafe": false
+    },
+    {
+      "t": 521.2999999523163,
+      "mask": "1",
+      "dom": "x",
+      "unsafe": false
+    },
+    {
+      "t": 537.6999999284744,
+      "mask": "1",
+      "dom": "x",
+      "unsafe": false
+    },
+    {
+      "t": 554.5999999046326,
+      "mask": "1",
+      "dom": "x",
+      "unsafe": false
+    },
+    {
+      "t": 572.6999999284744,
+      "mask": "1",
+      "dom": "xx",
+      "unsafe": false
+    },
+    {
+      "t": 588.6999999284744,
+      "mask": "12",
+      "dom": "xx",
+      "unsafe": false
+    },
+    {
+      "t": 604.5999999046326,
+      "mask": "12",
+      "dom": "xx",
+      "unsafe": false
+    },
+    {
+      "t": 620.5999999046326,
+      "mask": "12",
+      "dom": "xx",
+      "unsafe": false
+    },
+    {
+      "t": 638.1999999284744,
+      "mask": "12",
+      "dom": "xxx",
+      "unsafe": false
+    },
+    {
+      "t": 655.3999999761581,
+      "mask": "123",
+      "dom": "xxx",
+      "unsafe": false
+    },
+    {
+      "t": 672.0999999046326,
+      "mask": "123",
+      "dom": "xxx",
+      "unsafe": false
+    },
+    {
+      "t": 688.0999999046326,
+      "mask": "123",
+      "dom": "xxx",
+      "unsafe": false
+    },
+    {
+      "t": 705.1999999284744,
+      "mask": "123",
+      "dom": "xxxx",
+      "unsafe": false
+    },
+    {
+      "t": 721.1999999284744,
+      "mask": "123-",
+      "dom": "xxxx",
+      "unsafe": false
+    },
+    {
+      "t": 737.5,
+      "mask": "123-",
+      "dom": "xxxx",
+      "unsafe": false
+    },
+    {
+      "t": 754.2999999523163,
+      "mask": "123-",
+      "dom": "xxxx",
+      "unsafe": false
+    },
+    {
+      "t": 771.0999999046326,
+      "mask": "123-",
+      "dom": "xxxx",
+      "unsafe": false
+    },
+    {
+      "t": 788.0999999046326,
+      "mask": "123-",
+      "dom": "xxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 804.3999999761581,
+      "mask": "123-4",
+      "dom": "xxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 820.8999999761581,
+      "mask": "123-4",
+      "dom": "xxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 837.5999999046326,
+      "mask": "123-4",
+      "dom": "xxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 854.3999999761581,
+      "mask": "123-4",
+      "dom": "xxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 871.0999999046326,
+      "mask": "123-45",
+      "dom": "xxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 886.8999999761581,
+      "mask": "123-45",
+      "dom": "xxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 904.3999999761581,
+      "mask": "123-45",
+      "dom": "xxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 921.1999999284744,
+      "mask": "123-45-",
+      "dom": "xxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 937.5999999046326,
+      "mask": "123-45-",
+      "dom": "xxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 954.0999999046326,
+      "mask": "123-45-",
+      "dom": "xxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 970.7999999523163,
+      "mask": "123-45-",
+      "dom": "xxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 987.5999999046326,
+      "mask": "123-45-",
+      "dom": "xxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1004.6999999284744,
+      "mask": "123-45-6",
+      "dom": "xxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1020.8999999761581,
+      "mask": "123-45-6",
+      "dom": "xxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1037.5999999046326,
+      "mask": "123-45-6",
+      "dom": "xxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1054.0999999046326,
+      "mask": "123-45-6",
+      "dom": "xxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1071.1999999284744,
+      "mask": "123-45-6",
+      "dom": "xxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1087.5999999046326,
+      "mask": "123-45-67",
+      "dom": "xxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1104.3999999761581,
+      "mask": "123-45-67",
+      "dom": "xxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1120.5,
+      "mask": "123-45-67",
+      "dom": "xxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1138.3999999761581,
+      "mask": "123-45-67",
+      "dom": "xxxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1154.8999999761581,
+      "mask": "123-45-678",
+      "dom": "xxxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1170.7999999523163,
+      "mask": "123-45-678",
+      "dom": "xxxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1187.5999999046326,
+      "mask": "123-45-678",
+      "dom": "xxxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1204.2999999523163,
+      "mask": "123-45-678",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 1221.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1239,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1254.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1270.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1287.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1304.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1320.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1338.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1354.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1371.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1388.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1403.7999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1422,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1437.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1454.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1470.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1487.6999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1504,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1521,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1537.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1555.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1571.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1587.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1604.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1620.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1638,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1654.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1671,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1687.6999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1703.7999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1721.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1738.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1755.7999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1771.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1787.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1805.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1820.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1838.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1854.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1871,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 1887.3999999761581,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    }
+  ],
+  "pasted": [
+    {
+      "t": 2354,
+      "mask": "",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": false
+    },
+    {
+      "t": 2372.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2387.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2404.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2420.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2438.399999976158,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2454.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2471.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2487.7999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2504.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2520.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2538.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2554.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2570.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2587.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2604.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2620.399999976158,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2638.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2655,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2670.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2687.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2703.899999976158,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2721.7999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2737,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2754.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2771.399999976158,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2787.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2803.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2821.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2837.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2854.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2870.6999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2887,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2904.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2921.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2937.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2954.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2971.1999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 2987.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3003.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3021,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3037.399999976158,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3054.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3070.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3087.0999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3104.6999999284744,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3120.5999999046326,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3137.5,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    },
+    {
+      "t": 3154.2999999523163,
+      "mask": "███████████",
+      "dom": "xxxxxxxxxxx",
+      "unsafe": true
+    }
+  ],
+  "scrape": {
+    "inputValue": "xxxxxxxxxx",
+    "maskTextContent": "123-45-678",
+    "maskInnerHTML": "123-45-678",
+    "bodyTextIncludesPrefix": "FieldSecure CSP harness\nSSN\nSensitive field. Input is protected. Sensitive data patterns will be detected and blocked from copying.\n123-45-678\nDate of Birth\nSensitive field. Input is protected. Sensitive data patterns will be detected and blocked from copying.\nClinical Notes\nSensitive field. Input is protected. Sensitive data patterns will be detected and blocked from copying."
+  }
+}

@@ -1,0 +1,102 @@
+
+====================================================================================================
+NATIVE UNDO (Ctrl+Z) ON A PROTECTED FIELD
+====================================================================================================
+browser      : chromium 145.0.7632.6
+display mode : HEADLESS
+build        : production Vite build, csp-harness.html
+
+The component registers no keyboard or beforeinput handler, so Ctrl+Z is
+handled entirely by the browser against the DOM input. The canonical value
+lives in the Worker and is read here via getSecureValue().
+
+----------------------------------------------------------------------------------------------------
+CASE A — SSN field, typed "123-45-6789" then Ctrl+Z
+----------------------------------------------------------------------------------------------------
+  after typing
+    input.value (DOM)      : "xxxxxxxxxxx"  [len 11]
+    mask layer text        : "███████████"
+    getSecureValue()       : "123-45-6789"  [len 11]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+  after Ctrl+Z x1
+    input.value (DOM)      : "xxxxxxxxxxx"  [len 11]
+    mask layer text        : "███████████"
+    getSecureValue()       : "123-45-6789"  [len 11]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+  after Ctrl+Z x2
+    input.value (DOM)      : "xxxxxxxxxxx"  [len 11]
+    mask layer text        : "███████████"
+    getSecureValue()       : "123-45-6789"  [len 11]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+  after Ctrl+Z x3
+    input.value (DOM)      : "xxxxxxxxxxx"  [len 11]
+    mask layer text        : "███████████"
+    getSecureValue()       : "123-45-6789"  [len 11]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+  after redo (Ctrl+Shift+Z)
+    input.value (DOM)      : "xxxxxxxxxxx"  [len 11]
+    mask layer text        : "███████████"
+    getSecureValue()       : "123-45-6789"  [len 11]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+----------------------------------------------------------------------------------------------------
+CASE B — Clinical Notes textarea, typed then Ctrl+Z
+----------------------------------------------------------------------------------------------------
+  after typing
+    input.value (DOM)      : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"  [len 34]
+    mask layer text        : "Patient contact 555-0142 confirmed"
+    getSecureValue()       : "Patient contact 555-0142 confirmed"  [len 34]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+  after Ctrl+Z x1
+    input.value (DOM)      : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"  [len 34]
+    mask layer text        : "Patient contact 555-0142 confirmed"
+    getSecureValue()       : "Patient contact 555-0142 confirmed"  [len 34]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+  after Ctrl+Z x2
+    input.value (DOM)      : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"  [len 34]
+    mask layer text        : "Patient contact 555-0142 confirmed"
+    getSecureValue()       : "Patient contact 555-0142 confirmed"  [len 34]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+----------------------------------------------------------------------------------------------------
+CASE C — type 'ABC' after the undos, then read back
+----------------------------------------------------------------------------------------------------
+  after typing ABC post-undo
+    input.value (DOM)      : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"  [len 37]
+    mask layer text        : "Patient contact 555-0142 confirmedABC"
+    getSecureValue()       : "Patient contact 555-0142 confirmedABC"  [len 37]
+    DOM contains plaintext : false
+    DOM len == Worker len  : true
+    overlay len == Worker  : true
+
+----------------------------------------------------------------------------------------------------
+CASE D — does Ctrl+Z produce an input/beforeinput event?
+----------------------------------------------------------------------------------------------------
+  events during 2 typed characters : 4
+  events after Ctrl+Z              : 2
+  event log                        : [{"type":"beforeinput","inputType":"insertText"},{"type":"input","inputType":"insertText"},{"type":"beforeinput","inputType":"insertText"},{"type":"input","inputType":"insertText"},{"type":"beforeinput","inputType":"historyUndo"},{"type":"input","inputType":"historyUndo"}]
+  => an event fired and was reconstructed
+
+====================================================================================================

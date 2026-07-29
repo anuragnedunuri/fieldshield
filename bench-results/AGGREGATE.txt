@@ -1,0 +1,56 @@
+============================================================================================================
+FieldShield worker latency — cross-trial aggregate
+============================================================================================================
+
+PER-RUN (keystroke-path latency, ms)
+run                                           n  frame  cpu%  median    p95    p99    max >100ms >=frame
+dev-headless-r0                             799  16.70  10.7     3.1   15.1   16.3   17.6      0       5
+prod-headed-r0                              799   8.30  11.7     1.6    7.4    8.5    9.0      0      13
+prod-headless-r0                            799  16.70   9.5     3.0   14.9   16.8   18.3      0       8
+prod-headless-r1                            799  16.70   9.1     2.4   15.0   16.2   17.3      0       5
+prod-headless-r2                            799  16.70   9.4     3.1   15.4   16.6   17.6      0       5
+
+------------------------------------------------------------------------------------------------------------
+GROUP: dev/headless   (1 run, 799 keystrokes total)
+------------------------------------------------------------------------------------------------------------
+  pooled keystroke-path : median 3.1  p95 15.1  p99 16.3  max 17.6
+  per-run median        : 3.1   -> median of medians 3.1
+  per-run p95           : 15.1   -> median 15.1
+  per-run p99           : 16.3   -> median 16.3
+  per-run max           : 17.6   -> worst 17.6
+  keystrokes >100ms     : 0 / 799
+  keystrokes >50ms      : 0 / 799
+  IDLE CONTROL (true postMessage round trip, n=120):
+      median 0.20  p95 0.40  p99 1.40  max 2.10
+  RESIDUAL after subtracting main-thread availability (n=799):
+      median 0.00  p95 0.10  max 0.20
+
+------------------------------------------------------------------------------------------------------------
+GROUP: prod/headed   (1 run, 799 keystrokes total)
+------------------------------------------------------------------------------------------------------------
+  pooled keystroke-path : median 1.6  p95 7.4  p99 8.5  max 9.0
+  per-run median        : 1.6   -> median of medians 1.6
+  per-run p95           : 7.4   -> median 7.4
+  per-run p99           : 8.5   -> median 8.5
+  per-run max           : 9.0   -> worst 9.0
+  keystrokes >100ms     : 0 / 799
+  keystrokes >50ms      : 0 / 799
+  IDLE CONTROL (true postMessage round trip, n=120):
+      median 0.20  p95 0.40  p99 1.70  max 1.70
+  RESIDUAL after subtracting main-thread availability (n=799):
+      median 0.00  p95 0.10  max 0.20
+
+------------------------------------------------------------------------------------------------------------
+GROUP: prod/headless   (3 runs, 2397 keystrokes total)
+------------------------------------------------------------------------------------------------------------
+  pooled keystroke-path : median 2.7  p95 15.0  p99 16.6  max 18.3
+  per-run median        : 3.0, 2.4, 3.1   -> median of medians 3.0
+  per-run p95           : 14.9, 15.0, 15.4   -> median 15.0
+  per-run p99           : 16.8, 16.2, 16.6   -> median 16.6
+  per-run max           : 18.3, 17.3, 17.6   -> worst 18.3
+  keystrokes >100ms     : 0 / 2397
+  keystrokes >50ms      : 0 / 2397
+  IDLE CONTROL (true postMessage round trip, n=360):
+      median 0.20  p95 0.40  p99 1.30  max 2.20
+  RESIDUAL after subtracting main-thread availability (n=2397):
+      median 0.00  p95 0.10  max 0.20

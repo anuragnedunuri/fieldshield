@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FieldShield CSP harness</title>
+  </head>
+  <body>
+    <!--
+      Test fixture for e2e/csp-worker-blocked.spec.ts.
+
+      Deliberately minimal and separate from the demo app (index.html): it mounts
+      FieldShieldInput WITHOUT <StrictMode> and WITHOUT the Vercel RUM agents, and
+      exposes the documented submit path (`collectSecureValues`) on `window` so a
+      test can read exactly what it returns per field. Nothing here changes the
+      library under test — it only provides a call site.
+    -->
+    <div id="root"></div>
+    <script type="module" src="/src/csp-harness.tsx"></script>
+  </body>
+</html>
