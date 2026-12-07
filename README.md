@@ -1,6 +1,6 @@
 # FieldShield
 
-Sensitive input protection for React applications. Prevents DOM-based exposure of typed values, intercepts clipboard operations, and provides structured security logging for HIPAA and PCI-DSS compliance.
+Sensitive input protection for React applications. Keeps typed values out of `input.value`, masks pattern-matched identifiers on screen and on the clipboard, and provides structured security logging for HIPAA and PCI-DSS compliance. Text that matches no pattern stays visible. See [Known limitations](#known-limitations).
 
 ```tsx
 <FieldShieldInput
@@ -15,6 +15,7 @@ Sensitive input protection for React applications. Prevents DOM-based exposure o
 ## Contents
 
 - [How it works](#how-it-works)
+- [Research](#research)
 - [Installation](#installation)
 - [Framework compatibility](#framework-compatibility)
 - [Quick start](#quick-start)
@@ -41,11 +42,21 @@ Sensitive input protection for React applications. Prevents DOM-based exposure o
 
 FieldShield protects against three attack vectors:
 
-**DOM scraping** — Browser extensions, session recording tools (FullStory, LogRocket), and automated scrapers read `input.value` from the DOM. FieldShield stores the real value in an isolated Web Worker thread and writes only scrambled `x` characters to `input.value`. The DOM never contains the real value.
+**DOM scraping** — Browser extensions, session recording tools (FullStory, LogRocket), and automated scrapers read `input.value` from the DOM. FieldShield keeps the canonical value in a Web Worker thread and writes only scrambled `x` characters back to `input.value` on every change, so code that reads `input.value` gets no real characters. Two limits apply. A plaintext copy is also held in a main-thread ref while the field is mounted. And the visible overlay is a DOM node that shows any text not matched by a pattern. See [Known limitations](#known-limitations).
 
-**Clipboard exfiltration** — Users accidentally copy sensitive text into LLMs, email clients, or unsecured applications. FieldShield intercepts copy and cut events and writes masked content (`█` characters) to the clipboard instead of the real value. The selection indices are preserved so partial copies also produce masked output.
+**Clipboard exfiltration** — Users accidentally copy sensitive text into LLMs, email clients, or unsecured applications. FieldShield intercepts copy and cut events. When the selected text contains a pattern match, it writes the masked version of the selection to the clipboard, with each matched character replaced by `█`. Unmatched characters in the selection are copied as typed. When the selection contains no match, the real selected text is copied.
 
 **Paste exposure** — Sensitive data pasted from another source lands in the DOM and may be captured by recording tools. FieldShield intercepts paste events, scans the pasted content against all active patterns, and fires `onSensitivePaste` with the findings. Returning `false` from the callback blocks the paste entirely.
+
+---
+
+## Research
+
+FieldShield's architecture and measurements are described in a peer-reviewed paper:
+
+> A. Nedunuri, "Browser-Layer PHI Protection via Web Worker Thread Isolation: Defending Healthcare Applications Against Session Recorders, Browser Extensions, and AI Vision APIs," in _2026 18th International Conference on Security of Information and Networks (SIN)_, IEEE, 2026. DOI: [10.1109/SIN71704.2026.11797333](https://doi.org/10.1109/SIN71704.2026.11797333)
+
+The paper's measurements are reproducible with the harnesses documented in [`bench-results/`](./bench-results/README.md).
 
 ---
 
@@ -374,7 +385,9 @@ Called when the Web Worker encounters a runtime error. When this fires, FieldShi
 
 The worker is not terminated on error — a transient error may not affect subsequent messages. If errors persist, surface a warning and ask the user to refresh.
 
-> **Note:** If the worker fails to initialize entirely (e.g. due to a strict CSP), the component automatically falls back to `a11yMode` — this callback is not called in that case. The fallback is silent by design but logged to `console.error`.
+> **Note:** This callback is called when a Content Security Policy blocks the worker. In the engines measured (Chromium 145, Firefox 146, WebKit 26), `new Worker()` does not throw under `worker-src 'none'`. The block arrives afterward as an `error` event, so `onWorkerError` fires once per field and the field does **not** switch to `a11yMode`.
+>
+> The `a11yMode` fallback runs only if the `Worker` constructor throws synchronously. In that case this callback is not called and the failure is logged to `console.error`. Do not rely on either path alone. See [Behavior when the worker is blocked](#behavior-when-the-worker-is-blocked).
 
 ```tsx
 <FieldShieldInput
@@ -402,7 +415,7 @@ Forwarded from the underlying input element.
 
 `(event: SensitiveClipboardEvent) => void` — optional
 
-Fired when the user copies or cuts from the field while sensitive patterns are present. The clipboard receives the masked text instead of the real value. Use this to surface a toast notification or write a security audit log.
+Fired when the user copies or cuts a selection that contains a pattern match. In that case the clipboard receives the masked text for the selection instead of the real value. It is not fired, and the real selected text is copied, when the selection contains no match, even if another part of the field does. Use this to surface a toast notification or write a security audit log.
 
 ### `onSensitivePaste`
 
@@ -794,9 +807,63 @@ Content-Security-Policy:
   script-src 'self';
 ```
 
-**`worker-src 'self' blob:`** — the `blob:` source is **required**. FieldShield's worker loads via a blob URL embedded in the bundle; without it the worker will be blocked by CSP and the field will fall back to `a11yMode`.
+**`worker-src 'self' blob:`** — the `blob:` source is **required**. FieldShield's worker loads via a blob URL embedded in the bundle. Without `blob:` the worker is blocked by CSP. The field does not fall back to `a11yMode` when that happens, and value retrieval returns empty strings. See [Behavior when the worker is blocked](#behavior-when-the-worker-is-blocked).
 
 **`script-src 'self'`** — restricts all script execution to same-origin. Combined with `worker-src`, this ensures neither the main thread nor the worker can load or execute scripts from external origins.
+
+### Behavior when the worker is blocked
+
+This is a known limitation in v1.x. If the CSP does not allow `blob:` workers, the field does not fail cleanly. There is no automatic fallback to `a11yMode`. The field stays mounted and accepts typing, but value retrieval is broken.
+
+Measured under `worker-src 'none'` on Chromium 145, Firefox 146, and WebKit 26, production build. The result was the same on all three engines. Raw output is in [`bench-results/csp-worker-blocked-report.txt`](./bench-results/csp-worker-blocked-report.txt) and the `bench-results/crossengine-csp-worker-blocked-report-*.txt` files.
+
+| Behavior | Result |
+| --- | --- |
+| `a11yMode` fallback | Not activated. `new Worker()` does not throw, so the `try/catch` that triggers the fallback is never reached. |
+| `onWorkerError` | Called once per field, at mount. |
+| DOM scrambling | Still works. `input.value` contains only `x` characters. Scrambling runs on the main thread and does not need the worker. |
+| Visible text | The field looks empty while the user types. The overlay renders only worker output, and none arrives. |
+| Pattern detection | None. No findings are reported. |
+| `getSecureValue()` | Rejects after a 3000 ms timeout. |
+| `collectSecureValues()` | Resolves with `""` for every field. It logs one `console.warn` per field and does not reject. |
+
+The last row is the one that matters. A form that submits the result of `collectSecureValues()` sends an empty string for every protected field, with no error. This is silent data loss, and the returned object looks the same as a form the user left blank.
+
+The browser also fires a `securitypolicyviolation` event on `document` for each blocked worker, with `blockedURI: "blob"`.
+
+**What integrators should do:**
+
+1. Keep `worker-src 'self' blob:` in the CSP of every page that renders a FieldShield field.
+2. Pass `onWorkerError` to every field and block submission once it has fired.
+3. Treat an empty string for a required field as a retrieval failure, not as user input.
+
+```tsx
+const [workerDown, setWorkerDown] = useState(false);
+
+<FieldShieldInput
+  ref={ssnRef}
+  label="SSN"
+  onWorkerError={() => setWorkerDown(true)}
+/>;
+
+const handleSubmit = async () => {
+  if (workerDown) {
+    setError("Secure input is unavailable. Please refresh the page.");
+    return;
+  }
+
+  const values = await collectSecureValues({ ssn: ssnRef });
+
+  // collectSecureValues returns "" both for a blank field and for a
+  // failed retrieval. Check required fields before sending anything.
+  if (values.ssn === "") {
+    setError("Could not read the field value. Nothing was submitted.");
+    return;
+  }
+
+  await submitToBackend(values);
+};
+```
 
 ### No-network guarantee
 
@@ -825,15 +892,21 @@ Adjust `connect-src` to include only the API endpoints your application needs. T
 
 ### Web Worker isolation
 
-The real input value (`internalTruth`) lives exclusively in a dedicated Web Worker thread. It is never serialized to the main thread except through a private `MessageChannel` in response to an explicit `GET_TRUTH` message. Browser extensions monitoring `postMessage` on the page cannot intercept `MessageChannel` port messages because they are point-to-point, not broadcast.
+The canonical input value (`internalTruth`) is held in a dedicated Web Worker thread. The worker sends it back to the main thread only through a private `MessageChannel`, in response to an explicit `GET_TRUTH` message. Browser extensions monitoring `postMessage` on the page cannot intercept `MessageChannel` port messages because they are point-to-point, not broadcast.
+
+The worker is not the only place the plaintext exists. The component also keeps a copy on the main thread in `realValueRef` for as long as the field is mounted, until `purge()` is called. It needs this copy to rebuild the value from DOM edit events. See [`realValueRef` on the main thread](#realvalueref-on-the-main-thread).
 
 ### DOM scrambling
 
-Every non-newline character in `input.value` is replaced with `x`. The DOM always contains scrambled content. Screen scrapers, browser extensions reading `.value`, and session recording tools see only `xxxxxxxxxx`. The `x` characters are replaced by an absolutely-positioned transparent layer — sighted users see the masked output from the worker, keyboard events and cursor positioning happen on the transparent real input.
+Every non-newline character in `input.value` is replaced with `x` when the change event is handled. Code that reads `.value` (scrapers, browser extensions, session recording tools that capture input values) sees only `xxxxxxxxxx`. Newly typed characters are present in `input.value` only inside the change handler, which reads them and overwrites them before it returns.
+
+The real input is transparent. Keyboard events and cursor positioning happen on it. What the user sees is a separate mask layer positioned over it, which renders the worker's `masked` output. That layer is a DOM text node. It contains the typed text with only pattern-matched spans replaced by `█`, so text that matches no pattern is readable there, on screen and through `textContent`. See [Only pattern-matched text is masked](#only-pattern-matched-text-is-masked).
 
 ### Clipboard masking
 
-Copy and cut events are intercepted via `onCopy`/`onCut` handlers. When sensitive patterns are present, `e.clipboardData.setData()` writes the masked string (with `█` characters) rather than the real value. The selection range is mapped from the scrambled DOM coordinates to the real value coordinates to produce accurate partial-selection masking.
+Copy and cut events are intercepted via `onCopy`/`onCut` handlers. When the selected range contains a pattern match, `e.clipboardData.setData()` writes the masked string for that range (matched characters as `█`, other characters as typed) rather than the real value. When the selected range contains no match, the real selected text is written. The selection range is mapped from the scrambled DOM coordinates to the real value coordinates, so only the selected portion is written in either case.
+
+Masking uses the worker's most recent `masked` output. If the worker is blocked or has reported an error, that output is empty, no match is found in the selection, and the real selected text is copied.
 
 ### Paste scanning
 
@@ -841,7 +914,7 @@ Paste events are intercepted before the browser inserts clipboard content. The p
 
 ### Memory purge
 
-The `PURGE` message zeros `internalTruth` in worker memory and posts a `PURGED` confirmation. This provides demonstrable evidence of data disposal for HIPAA and PCI-DSS compliance audits.
+The `PURGE` message zeros `internalTruth` in worker memory and posts a `PURGED` confirmation. This provides demonstrable evidence of data disposal for HIPAA and PCI-DSS compliance audits. Calling `purge()` on the field ref also clears the main-thread copy in `realValueRef` and empties the DOM input.
 
 ### Upgrading within the 1.x line
 
@@ -853,9 +926,30 @@ Upgrading within the 1.x line is safe for security review. Every release from v1
 
 ### `realValueRef` on the main thread
 
-While the user is actively typing, the real value exists in both worker memory (`internalTruth`) and a React ref on the main thread (`realValueRef`). This ref is required to reconstruct the real value from DOM events — without it, character-by-character editing would be impossible.
+While the field is mounted, the plaintext exists in two places: worker memory (`internalTruth`) and a React ref on the main thread (`realValueRef`). The ref is not cleared when the user stops typing or when the field loses focus. It holds the value until `purge()` is called. The ref is required to reconstruct the real value from DOM events. Without it, character-by-character editing would be impossible.
 
-In React DevTools, a sufficiently privileged browser extension, or a debugger attached to the page, `realValueRef.current` is readable. The worker isolation guarantee applies fully at rest — when the user is not typing — and provides strong protection against passive DOM scraping. It does not protect against an active attacker with debugger access to the page.
+In React DevTools, a sufficiently privileged browser extension, or a debugger attached to the page, `realValueRef.current` is readable. The design keeps the real characters out of `input.value`, which protects against code that reads input values. It does not protect against code that can read main-thread memory, such as an attacker with debugger access to the page. Call `purge()` after submit to clear both copies.
+
+### Only pattern-matched text is masked
+
+FieldShield does not hide everything the user types. The visible overlay shows the typed text with only pattern-matched spans replaced by `█`. An SSN such as `123-45-6789` is masked once the full pattern matches. Names, addresses, and other free text match no pattern and stay visible.
+
+Two consequences, both measured on Chromium 145 ([`bench-results/overlay-masking-lag-report.txt`](./bench-results/overlay-masking-lag-report.txt)):
+
+- **Unmatched text is in the DOM.** The overlay is a DOM text node. Its `textContent` holds every character that is not part of a match, and that text also appears in `document.body.innerText`. Anything that reads the screen or the rendered page text can read it. Only `input.value` is scrambled.
+- **A matched value is visible until the pattern completes.** While an SSN was typed one character at a time, the overlay showed the plaintext prefix, up to 10 of 11 characters (`123-45-678`), until the last digit completed the match. The mask appeared one frame (16.8 ms) later. A pasted SSN did not appear unmasked.
+
+If a field must show nothing on screen, use `a11yMode`, which renders a native `type="password"` input. Note that `a11yMode` disables DOM scrambling, so `input.value` holds the real value in that mode.
+
+### Worker blocked by Content Security Policy
+
+If the page CSP does not allow `blob:` workers, the field does not fall back to `a11yMode`. `onWorkerError` fires, the field looks empty while the user types, and `collectSecureValues()` resolves with empty strings and no error, so a form can submit empty values. Keep `worker-src 'self' blob:` in your CSP and handle `onWorkerError`. See [Behavior when the worker is blocked](#behavior-when-the-worker-is-blocked).
+
+### Undo (Ctrl+Z)
+
+FieldShield does not handle or suppress browser undo in v1.x. The component registers no `keydown` or `beforeinput` handler, so Ctrl+Z and Ctrl+Shift+Z go to the browser. No fix has shipped.
+
+Measured on Chromium 145 ([`bench-results/undo-behavior-report.txt`](./bench-results/undo-behavior-report.txt)): Ctrl+Z fired a `historyUndo` input event, and afterward the stored value, `input.value`, and the overlay were all unchanged. In practice undo and redo do not restore earlier text in a protected field. No plaintext appeared in `input.value`, and the DOM and worker value lengths stayed equal. Other engines were not measured.
 
 ### `getSecureValue()` on unmount
 
@@ -1034,7 +1128,7 @@ FieldShield is written in strict TypeScript. All public APIs are fully typed wit
 
 FieldShield provides technical safeguards relevant to the HIPAA Security Rule (45 CFR § 164.312):
 
-- **Access controls** — real values are only retrievable via `getSecureValue()`, not readable from the DOM
+- **Access controls** — `input.value` holds only scrambled characters, and the full value is returned by `getSecureValue()`. Text that matches no pattern remains readable in the visible overlay
 - **Audit controls** — `useSecurityLog` provides structured, timestamped records of clipboard operations, form submissions, and memory purges
 - **Transmission security** — values never travel over `postMessage` broadcast channels; `MessageChannel` is point-to-point
 
@@ -1042,7 +1136,7 @@ FieldShield is a technical control, not a compliance attestation. It must be use
 
 ### PCI-DSS
 
-FieldShield addresses PCI-DSS Requirement 6.4 (protect web-facing applications) by preventing cardholder data from appearing in the DOM where it could be captured by browser-based skimmers. The `CREDIT_CARD` pattern covers Visa, Mastercard, and Amex in all common formats.
+FieldShield addresses PCI-DSS Requirement 6.4 (protect web-facing applications) by keeping cardholder data out of `input.value`, where browser-based skimmers commonly read it. As with any pattern, the digits are visible in the overlay while the number is being typed, until the full pattern matches. The `CREDIT_CARD` pattern covers Visa, Mastercard, and Amex in all common formats.
 
 ### SOC 2
 

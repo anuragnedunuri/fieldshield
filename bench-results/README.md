@@ -11,6 +11,10 @@ resolved Playwright config rather than sniffed from the user agent, because
 Chromium's modern headless mode reports an ordinary UA string with no `Headless`
 token.
 
+The exception is the `crossengine-*` files and `CROSSENGINE-AGGREGATE.txt`, which
+come from one later session that ran the same protocol on Chromium 145.0.7632.6,
+Firefox 146.0.1, and WebKit 26.0. See [Cross-engine comparison](#4-cross-engine-comparison).
+
 Host: Intel Core Ultra 7 155H, 22 logical cores, 31.5 GB RAM, Windows 11
 (10.0.26200), Node v24.18.0. The machine was under **normal desktop load**, not
 quiesced; each run records its own average whole-machine CPU utilisation in the
@@ -55,6 +59,38 @@ attributable to the single header.
 update lag, what the mask-layer DOM node contains during entry, native undo, and
 duplicate placeholder rendering.
 
+### 4. Cross-engine comparison
+
+One headless production-build run per engine, 799 keystrokes and 120 idle probes
+each, with no orphaned messages. Summary in `CROSSENGINE-AGGREGATE.txt`:
+
+| engine | version | clock resolution | `rtt` median | `rtt` max | `idleRtt` median | keystrokes over 50 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chromium | 145.0.7632.6 | 0.1 ms | 2.5 ms | 17.3 ms | 0.2 ms | 0 of 799 |
+| Firefox | 146.0.1 | 1 ms | 1 ms | 4 ms | below 1 ms (reads 0) | 0 of 799 |
+| WebKit | 26.0 | 1 ms | 11 ms | 14 ms | 15 ms | 0 of 799 |
+
+What this does and does not show:
+
+- **No keystroke exceeded 50 ms on any engine.** 0 of 799 on each.
+- **The sub-millisecond Worker round trip held on Chromium and Firefox, not on
+  WebKit.** Chromium measured 0.2 ms, matching the primary runs. Firefox's timer
+  resolves only whole milliseconds, so its median of 0 means "below 1 ms" and
+  cannot confirm 0.2 ms specifically. On WebKit the idle round trip was 15 ms,
+  slower than its own keystroke path. The cause is not established by this data.
+- **The engines are not comparable at fine granularity.** Clock resolution
+  differs by 10x and the measured frame period differs by more than 3x
+  (16.7 ms, 8.34 ms, 30 ms), and the keystroke-path tail is bounded by the frame
+  period.
+- **The CSP result was the same on all three engines.** Under
+  `worker-src 'none'` there was no `a11yMode` fallback, `onWorkerError` fired
+  once per field, `input.value` stayed scrambled, `getSecureValue()` timed out,
+  and `collectSecureValues()` resolved with empty strings.
+
+The cross-engine specs are copies of the Chromium specs with engine-suffixed
+output names and a per-engine clock-resolution probe. See
+[Reproducing](#reproducing) for the commands.
+
 ## Files
 
 | file | contents |
@@ -68,6 +104,11 @@ duplicate placeholder rendering.
 | `csp-harness-capture.json` | machine-readable form of the same run. |
 | `overlay-masking-lag-frames.json` | per-animation-frame samples of the mask layer and input during entry. |
 | `placeholder-*.png` | field rendering with and without the native placeholder suppressed. |
+| `CROSSENGINE-AGGREGATE.txt` | cross-engine summary: environment, sample integrity, cadence, and latency per engine. |
+| `crossengine-worker-latency-{chromium,firefox,webkit}-prod-headless-r0.json` | one run per engine. Manifest plus every raw sample. |
+| `crossengine-worker-latency-*.txt` | human-readable report for the corresponding JSON. |
+| `crossengine-csp-worker-blocked-report-{chromium,firefox,webkit}.txt` | console capture under `worker-src 'none'` per engine, plus the no-CSP control. |
+| `crossengine-csp-harness-capture-{chromium,firefox,webkit}.json` | machine-readable form of the same runs. |
 
 Each `worker-latency-*.json` contains a `manifest` block recording browser
 version, headlessness, build mode, host, measured frame period, clock
@@ -91,7 +132,8 @@ no independent information. Those rows are marked with `=` in the p99 column.
 **The clock is quantised to 0.1 ms.** Chromium clamps `performance.now()` to
 100 microseconds outside a cross-origin-isolated context, so all values lie on a
 0.1 ms grid and threshold comparisons are made on that grid rather than on raw
-floats.
+floats. In the cross-engine files, Firefox and WebKit measured a 1 ms clock, so
+every value from those engines is a whole millisecond.
 
 Zero counts are reported with a rule-of-three upper bound. Observing zero events
 in n trials does not establish a zero rate; it bounds it at 3/n at 95 percent
@@ -154,9 +196,28 @@ npx playwright test --config=playwright.containment.config.ts
 node e2e/bench/aggregate.mjs
 ```
 
+The cross-engine session needs all three browsers installed
+(`npx playwright install chromium firefox webkit`):
+
+```bash
+# Per-keystroke Worker latency on Chromium, Firefox and WebKit. One run each.
+npx playwright test --config=playwright.crossengine.config.ts
+
+# One engine only.
+npx playwright test --config=playwright.crossengine.config.ts --project=firefox
+
+# Worker blocked by CSP on all three engines, plus the no-CSP control.
+npx playwright test --config=playwright.crossengine-csp.config.ts
+
+# Cross-engine summary. Reads only the crossengine-worker-latency-*.json files
+# and prints the summary; CROSSENGINE-AGGREGATE.txt is that output saved to a file.
+node e2e/bench/crossengine-aggregate.mjs
+```
+
 Each config builds to its own output directory (`dist-bench/`, `dist-csp/`),
 both gitignored, so the published library build in `dist/` is never touched.
-The configs use separate ports (4173, 4174, 4177) and can be run independently.
+The configs use separate ports (4173, 4174, 4177, and 4183 and 4184 for the
+cross-engine session) and can be run independently.
 
 Absolute numbers will not reproduce exactly on different hardware. The tail in
 particular is bounded by the display refresh period, which each run measures

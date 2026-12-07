@@ -1,0 +1,179 @@
+
+====================================================================================================
+ENVIRONMENT
+====================================================================================================
+browser        : chromium 145.0.7632.6
+display mode   : HEADLESS (from resolved Playwright config)
+base url       : http://localhost:4184
+build          : production Vite build (vite.csp.config.ts) served by vite preview
+CSP applied as : real HTTP response header via page.route(), not a <meta> tag
+
+====================================================================================================
+CONDITION A — CONTROL, no CSP header
+====================================================================================================
+
+  -- Consequence 1 probe: DOM state of the SSN field --
+  typed value           : "123-45-6789"
+  input.value (DOM)     : "xxxxxxxxxxx"
+  contains plaintext?   : false
+  is scrambled ('x')?   : true
+  input type attribute  : text
+  input class           : fieldshield-real-input
+  .fieldshield-mask-layer present: true (count=1)
+
+  -- Consequence 2 probe: documented submit path --
+  collectSecureValues() : {"resolved":true,"values":{"ssn":"123-45-6789","dob":"04/17/1962","notes":"Patient reports chest pain. Contact 555-0142."},"lengths":{"ssn":11,"dob":10,"notes":45},"error":null}
+
+  console messages captured: 0
+    (none)
+  uncaught page errors: 0
+  unhandled promise rejections: 0
+  securitypolicyviolation events: 0
+  failed requests: 0
+
+====================================================================================================
+CONDITION B — CSP: worker-src 'none'   (harness page)
+====================================================================================================
+  console messages at mount (before any typing): 6
+    [0] ERROR: Creating a worker from 'blob:http://localhost:4184/39e4642d-86f5-4646-b996-52c2b6cc21b6' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+    [1] ERROR: Creating a worker from 'blob:http://localhost:4184/0dc29b33-9c66-4774-9fa5-765ec0c0d9da' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+    [2] ERROR: Creating a worker from 'blob:http://localhost:4184/f01700ba-e50a-4ff5-8c43-4fedbd6f6880' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+    [3] ERROR: [FieldShield] Worker runtime error: unknown error
+    [4] ERROR: [FieldShield] Worker runtime error: unknown error
+    [5] ERROR: [FieldShield] Worker runtime error: unknown error
+
+  -- Consequence 1: does the DOM hold plaintext? --
+  SSN field:
+    typed value         : "123-45-6789"
+    input.value (DOM)   : "xxxxxxxxxxx"
+    contains plaintext? : false
+    is scrambled ('x')? : true
+    input type attribute: text
+    input class         : fieldshield-real-input
+  Clinical Notes field:
+    typed value         : "Patient reports chest pain. Contact 555-0142."
+    input.value (DOM)   : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    contains plaintext? : false
+  .fieldshield-mask-layer count on page : 3
+  .fieldshield-a11y-input count on page : 0
+
+  -- What is visible on screen for the SSN field --
+  mask layer innerText  : ""
+  real input text color : rgba(0, 0, 0, 0)  (transparent => user reads the mask layer only)
+
+  -- onWorkerError callback (README says it is NOT called for CSP failure) --
+  invocations captured  : 3
+    {"field":"ssn","message":null,"filename":null,"type":"error"}
+    {"field":"dob","message":null,"filename":null,"type":"error"}
+    {"field":"notes","message":null,"filename":null,"type":"error"}
+
+  -- Consequence 2: documented submit path --
+  collectSecureValues() resolved : true
+  returned object                : {"ssn":"","dob":"","notes":""}
+  per-field string lengths       : {"ssn":0,"dob":0,"notes":0}
+  threw / rejected?              : null
+  single getSecureValue('ssn')   : {"resolved":false,"value":null,"error":"Error: [FieldShield] getSecureValue timed out after 3000ms."}
+
+  -- Signal accounting --
+  console messages at mount        : 6
+  console messages after typing    : 6 (delta 0)
+  console messages after submit    : 9 (delta 3)
+
+  console messages captured: 9
+    [0] ERROR: Creating a worker from 'blob:http://localhost:4184/39e4642d-86f5-4646-b996-52c2b6cc21b6' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [1] ERROR: Creating a worker from 'blob:http://localhost:4184/0dc29b33-9c66-4774-9fa5-765ec0c0d9da' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [2] ERROR: Creating a worker from 'blob:http://localhost:4184/f01700ba-e50a-4ff5-8c43-4fedbd6f6880' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [3] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [4] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [5] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [6] WARNING: [FieldShield] collectSecureValues: field "ssn" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+    at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:9:41485
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153
+    [7] WARNING: [FieldShield] collectSecureValues: field "dob" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+    at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:9:41485
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153
+    [8] WARNING: [FieldShield] collectSecureValues: field "notes" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+    at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:9:41485
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153
+  uncaught page errors: 0
+  unhandled promise rejections: 0
+  securitypolicyviolation events: 3
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+  failed requests: 0
+
+====================================================================================================
+CONDITION C — CSP: worker-src 'none'   (the shipped demo app, index.html)
+====================================================================================================
+  -- Consequence 1 on the shipped app --
+  typed value           : "123-45-6789"
+  input.value (DOM)     : "xxxxxxxxxxx"
+  contains plaintext?   : false
+  input type attribute  : text
+  input class           : fieldshield-real-input
+  .fieldshield-mask-layer count on page: 4
+
+  -- Consequence 2 via the app's own submit button --
+  App.tsx builds its log detail from the collected values as:
+    Object.values(values).filter(Boolean).map(v => `${v.length} chars`).join(" · ")
+  so empty strings are dropped entirely. Security event log after submit:
+    | MEMORY PURGED
+    | 3:05:26 PM
+    | All fields
+    | Worker memory zeroed
+    | SUBMITTED
+    | 3:05:26 PM
+    | All fields
+    | retrieved securely
+
+  console messages captured: 14
+    [0] ERROR: Creating a worker from 'blob:http://localhost:4184/093a759c-bcee-4b9c-b6e9-4dc4803dcd77' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [1] ERROR: Creating a worker from 'blob:http://localhost:4184/88a01c80-966b-4292-ae59-ef436cbc8a61' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [2] ERROR: Creating a worker from 'blob:http://localhost:4184/c153842b-d840-4c92-a4c6-b8d772d55af9' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [3] ERROR: Creating a worker from 'blob:http://localhost:4184/13a46aa5-3786-425f-a19d-e359420648ae' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [4] ERROR: Creating a worker from 'blob:http://localhost:4184/d10ba523-d176-4df7-8260-f0a349118cbf' violates the following Content Security Policy directive: "worker-src 'none'". The action has been blocked.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:0
+    [5] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [6] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [7] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [8] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [9] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620
+    [10] WARNING: [FieldShield] collectSecureValues: field "clinicalNotes" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+    at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:9:41485
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153
+    [11] WARNING: [FieldShield] collectSecureValues: field "patientNotes" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+    at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:9:41485
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153
+    [12] WARNING: [FieldShield] collectSecureValues: field "apiKey" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+    at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:9:41485
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153
+    [13] WARNING: [FieldShield] collectSecureValues: field "ssn" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+    at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:9:41485
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153
+  uncaught page errors: 2
+    SyntaxError: Unexpected token '<'
+    SyntaxError: Unexpected token '<'
+  unhandled promise rejections: 0
+  securitypolicyviolation events: 5
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+  failed requests: 0

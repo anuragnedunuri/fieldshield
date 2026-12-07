@@ -74,11 +74,13 @@ The following identifiers are available as opt-in patterns. They were excluded f
 
 **Threat:** A browser extension, injected script, session recording tool (FullStory, LogRocket, Hotjar), or automated scraper reads `input.value` from the DOM to capture sensitive data entered by the user.
 
-**Mitigation:** FieldShield writes only scrambled `x` characters to `input.value`. The DOM never contains the real value at any point during or after input. The real value is stored exclusively in Web Worker memory (`internalTruth`) which is isolated from the main thread and inaccessible via DOM APIs.
+**Mitigation:** FieldShield writes only scrambled `x` characters to `input.value`. Newly typed characters are present in `input.value` only inside the change handler, which reads them and overwrites them before it returns. The canonical value is held in Web Worker memory (`internalTruth`), which is not reachable through DOM APIs. A plaintext copy is also kept on the main thread in `realValueRef` while the field is mounted, until `purge()` is called.
+
+**Scope:** This mitigation covers `input.value` only. It does not cover the visible mask layer, which is a DOM text node containing all text that matches no pattern. See [N10](#n10--rendered-text-that-matches-no-pattern).
 
 **Verification:** Confirmed by Playwright tests asserting that `input.value`, all element attributes, localStorage, sessionStorage, and cookies never contain typed sensitive data.
 
-**Residual risk:** While the user is actively typing, the real value also exists in `realValueRef` on the main thread — see [Residual risks](#residual-risks).
+**Residual risk:** While the field is mounted, the real value also exists in `realValueRef` on the main thread, until `purge()` is called. See [N4](#n4--main-thread-access-to-realvalueref) and [Residual risks](#residual-risks).
 
 ---
 
@@ -86,11 +88,13 @@ The following identifiers are available as opt-in patterns. They were excluded f
 
 **Threat:** A user selects sensitive text and copies it to the clipboard, from which it may be pasted into an LLM chat interface, email, or unsecured application. A browser extension monitoring clipboard contents may also capture it.
 
-**Mitigation:** FieldShield intercepts `copy` events and writes masked content (`█` characters) to the clipboard via `e.clipboardData.setData()`. The selection range is mapped from scrambled DOM coordinates to real value coordinates, so partial copies also produce accurately masked output. The clipboard never receives the real value.
+**Mitigation:** FieldShield intercepts `copy` events and sets the clipboard content itself via `e.clipboardData.setData()`. When the selection contains a pattern match, it writes the masked text for the selection: matched characters as `█`, other characters as typed. When the selection contains no pattern match, the real selected text is copied. The selection range is mapped from scrambled DOM coordinates to real value coordinates, so only the selected portion is written.
 
-The `onSensitiveCopyAttempt` callback fires with a `SensitiveClipboardEvent` payload containing the timestamp, field label, matched pattern names, masked preview, and event type — enabling real-time audit logging.
+**Scope:** The clipboard is protected only for pattern-matched text. Names, free text, and any selection that does not include a match reach the clipboard unchanged. Masking also depends on the worker's most recent output. If the worker is blocked or has reported an error (see T8), that output is empty and the real selected text is copied.
 
-**Verification:** Confirmed by Playwright tests reading the real system clipboard after a copy operation and asserting it contains `█` characters and not the real value.
+When masked text is written, the `onSensitiveCopyAttempt` callback fires with a `SensitiveClipboardEvent` payload containing the timestamp, field label, matched pattern names, masked preview, and event type — enabling real-time audit logging.
+
+**Verification:** Confirmed by Playwright tests reading the real system clipboard after copying a pattern-matched value and asserting it contains `█` characters and not the real value.
 
 ---
 
@@ -98,7 +102,7 @@ The `onSensitiveCopyAttempt` callback fires with a `SensitiveClipboardEvent` pay
 
 **Threat:** Same as T2 but via a cut operation. Additionally, cut operations must correctly update the field state — the cut portion must be removed from both the DOM and worker memory, and subsequent keystrokes must not produce spurious characters.
 
-**Mitigation:** FieldShield intercepts `cut` events identically to copy events — masked content goes to the clipboard. After the cut, the real value is spliced to remove the cut portion, the DOM is re-scrambled to match the new length, `processText` is called with the new value, and `setSelectionRange` restores the cursor via `requestAnimationFrame` so the DOM update has committed before cursor placement.
+**Mitigation:** FieldShield handles `cut` events with the same handler as copy events, with the same rule: masked text goes to the clipboard when the selection contains a pattern match, and the real selected text otherwise. After the cut, the real value is spliced to remove the cut portion, the DOM is re-scrambled to match the new length, `processText` is called with the new value, and `setSelectionRange` restores the cursor via `requestAnimationFrame` so the DOM update has committed before cursor placement.
 
 **Verification:** Playwright tests confirm that the DOM length shortens after a cut, the clipboard contains masked content, and typing after a full cut produces exactly one character — not a spurious extra character from DOM/ref desync.
 
@@ -146,9 +150,23 @@ The consuming application can block the paste entirely by returning `false` from
 
 **Threat:** The Web Worker fails to initialize — due to a strict CSP (`worker-src 'none'`), a sandboxed iframe context, or browser memory pressure — and the component renders without protection. The user continues to type, but no masking or pattern detection occurs. The form appears functional but sensitive data is unprotected.
 
-**Mitigation:** Worker instantiation is wrapped in a try/catch. On failure, `workerFailed` is set to `true` and the component automatically falls back to `a11yMode` — a native `type="password"` input with browser-native masking. Pattern detection is suspended in this state but clipboard protection and the native masking layer remain active. A `console.error` fires so developers see the fallback in DevTools. The consuming app can wire `onWorkerError` to surface a warning to the user.
+**Mitigation (partial):** There are two failure paths, and only the first is handled.
 
-**Verification:** Playwright tests confirm that when the Worker constructor is blocked via `page.addInitScript`, all fields render `type=password` inputs and the scrambling overlay is absent.
+1. **The `Worker` constructor throws.** Worker instantiation is wrapped in a try/catch. If `new Worker()` throws, `workerFailed` is set to `true` and the component falls back to `a11yMode`, a native `type="password"` input with browser-native masking. Pattern detection is not available in this state. A `console.error` fires so developers see the fallback in DevTools. `onWorkerError` is not called on this path.
+2. **The constructor returns and the worker is blocked afterward.** This is what a CSP block does in every engine measured. `new Worker()` returns normally and the block arrives later as an `error` event. The try/catch is never reached and there is no fallback to `a11yMode`. `onWorkerError` is called once per field.
+
+**Measured behavior under `worker-src 'none'`** (Chromium 145, Firefox 146, WebKit 26, production build, same result on all three):
+
+- `input.value` is still scrambled. Scrambling runs on the main thread and does not need the worker.
+- The mask layer is empty, so the field looks blank while the user types. No pattern detection runs and no findings are reported.
+- `getSecureValue()` rejects after a 3000 ms timeout.
+- `collectSecureValues()` resolves with `""` for every field. It logs one `console.warn` per field and does not reject.
+
+**Known limitation:** A form that submits the result of `collectSecureValues()` sends empty strings for every protected field, with no error. This is silent data loss. No fix has shipped in v1.x.
+
+**Required application controls:** Keep `worker-src 'self' blob:` in the page CSP. Pass `onWorkerError` to every field and block submission once it fires. Treat an empty string for a required field as a retrieval failure.
+
+**Verification:** Playwright tests confirm the first path: when the Worker constructor is replaced with one that throws via `page.addInitScript`, all fields render `type=password` inputs and the scrambling overlay is absent. The second path is recorded in `bench-results/csp-worker-blocked-report.txt` and `bench-results/crossengine-csp-worker-blocked-report-{chromium,firefox,webkit}.txt`.
 
 ---
 
@@ -196,13 +214,13 @@ FieldShield does not protect data in transit. Once `getSecureValue()` returns th
 
 ### N4 — Main thread access to realValueRef
 
-While the user is actively typing, the real value exists in `realValueRef` on the main thread in addition to worker memory. This is required to reconstruct the real value character by character from DOM events — without it, editing would be impossible.
+While the field is mounted, the real value exists in `realValueRef` on the main thread in addition to worker memory. The ref is not cleared when typing stops or when the field loses focus. It is cleared by `purge()`. This copy is required to reconstruct the real value character by character from DOM events. Without it, editing would be impossible.
 
 A compromised third-party JavaScript library loaded on the same page, a React DevTools fiber traversal in development mode, or a debugger attached to the browser can read this value.
 
 **Why not mitigated:** JavaScript is single-threaded on the main thread. Any code running on the main thread in the same browsing context can, in principle, access memory allocated by other code in that context. Complete isolation is not achievable in a browser-based JavaScript environment.
 
-**Mitigation in place:** The value is stored only in `realValueRef` (a React ref, not state) and is never serialized to any other location on the main thread during typing. At rest (when the user is not typing), the value exists only in worker memory.
+**Mitigation in place:** On the main thread the full value is stored in `realValueRef` (a React ref, not state). There is no at-rest state in which the value exists only in worker memory: the ref holds it until `purge()` is called. Text that matches no pattern is also present in the mask layer (see [N10](#n10--rendered-text-that-matches-no-pattern)).
 
 **Recommendation:** Use Content Security Policy (CSP) to restrict which scripts can execute on your page. Audit all third-party JavaScript dependencies. Do not load analytics, marketing, or advertising scripts on pages containing FieldShieldInput fields.
 
@@ -262,11 +280,23 @@ Input Method Editors (CJK input, voice-to-text via browser) may not be correctly
 
 ---
 
+### N10 — Rendered text that matches no pattern
+
+FieldShield masks only text that matches an active pattern. The visible mask layer renders the worker's `masked` output, which is the typed text with matched spans replaced by `█`. Everything else is shown as typed. The mask layer is a DOM text node, so that text is readable through `textContent` and `document.body.innerText` as well as on screen.
+
+A value that will match is also visible until the match completes. Measured on Chromium 145 (`bench-results/overlay-masking-lag-report.txt`): with `123-45-678` typed, one character short of the SSN pattern, `input.value` was `xxxxxxxxxx` and the mask layer `textContent` was `123-45-678`. At a 60 ms typing cadence the plaintext prefix was in the DOM for 483 ms of a 699 ms entry. The mask appeared one frame (16.8 ms) after the last character. A pasted SSN did not appear unmasked.
+
+**Why not mitigated:** The overlay exists so the user can see and edit what they type. Detection needs the complete pattern, so a partial identifier cannot be masked ahead of time.
+
+**Recommendation:** Use `a11yMode` (a native `type="password"` input) for fields where nothing should be visible. Do not rely on FieldShield to hide names, addresses, or free text from screen capture, screen-reading assistants, or tools that record rendered page text.
+
+---
+
 ## Expanded Threat Landscape (April 2026)
 
 ### AI Screen-Reading Assistants
 
-Microsoft Copilot Vision and Google Gemini Live are now globally available and can analyze browser content in real time. Microsoft explicitly states Copilot Vision "sees the page you're on and reads along with you." A user seeking help navigating a sensitive form inadvertently exposes all visible input values to the AI assistant's cloud inference pipeline. FieldShield's DOM isolation ensures `input.value` always contains scrambled characters — AI screen readers cannot read the real value regardless of their access level.
+Microsoft Copilot Vision and Google Gemini Live are now globally available and can analyze browser content in real time. Microsoft explicitly states Copilot Vision "sees the page you're on and reads along with you." A user seeking help navigating a sensitive form inadvertently exposes all visible input values to the AI assistant's cloud inference pipeline. FieldShield scrambles `input.value`, and the visible overlay masks pattern-matched identifiers such as SSNs. An assistant that reads the screen or the rendered page text sees what the user sees: matched identifiers appear as `█`, and all other typed text is readable. That includes names, free text, and the prefix of an identifier that is still being typed. FieldShield does not hide that text from screen-reading assistants. See [N10](#n10--rendered-text-that-matches-no-pattern).
 
 **References:**
 - Microsoft Copilot Vision documentation: https://support.microsoft.com/en-us/topic/using-copilot-vision-with-microsoft-copilot-3c67686f-fa97-40f6-8a3e-0e45265d425f
@@ -291,7 +321,7 @@ FieldShield's security properties depend on the following environment assumption
 
 **A2 — The page loads over a trusted CDN or origin.** If the JavaScript bundle itself is compromised at the CDN or origin level, an attacker can modify FieldShield's source code before it reaches the browser. Subresource Integrity (SRI) hashes on script tags mitigate this.
 
-**A3 — Third-party scripts on the page are trusted.** FieldShield cannot prevent a malicious third-party script from reading `realValueRef` on the main thread during typing. A strict Content Security Policy that whitelists only trusted script sources is the appropriate control.
+**A3 — Third-party scripts on the page are trusted.** FieldShield cannot prevent a malicious third-party script from reading `realValueRef` on the main thread while the field is mounted. A strict Content Security Policy that whitelists only trusted script sources is the appropriate control.
 
 **A4 — The browser is not compromised.** FieldShield assumes the browser correctly enforces the Web Worker isolation boundary. A compromised browser binary voids this assumption.
 
@@ -299,7 +329,7 @@ FieldShield's security properties depend on the following environment assumption
 
 **A6 — React DevTools are not enabled in production.** React DevTools can traverse the fiber tree and read ref values. FieldShield should not be deployed with React DevTools enabled in production builds.
 
-**A7 — Content Security Policy restricts worker origins.** FieldShield's worker isolation guarantee is strongest when a `worker-src 'self'` CSP directive is in place. Without it, a tampered build pipeline or compromised CDN could theoretically substitute a malicious worker. The CSP directive is not required for the library to function but is strongly recommended for regulated environments.
+**A7 — Content Security Policy restricts worker origins.** FieldShield's worker isolation guarantee is strongest when a `worker-src 'self' blob:` CSP directive is in place. Without it, a tampered build pipeline or compromised CDN could theoretically substitute a malicious worker. The CSP directive is not required for the library to function but is strongly recommended for regulated environments. If you set `worker-src`, it must include `blob:`. FieldShield's worker loads from a blob URL, and a policy that does not allow it blocks the worker with the consequences described in T8.
 
 **A8 — The worker source has not been tampered with.** FieldShield's no-network guarantee is verifiable by inspecting `fieldshield.worker.ts` — it has zero imports and zero network API calls. If your build pipeline produces the worker from this source without modification, the guarantee holds. Subresource Integrity (SRI) verification on the worker script provides additional assurance.
 
@@ -321,7 +351,7 @@ The Web Worker thread is a dedicated worker — it has no shared memory with the
 
 The worker contains no calls to `fetch()`, `XMLHttpRequest`, `WebSocket`, `EventSource`, or `navigator.sendBeacon()`. It communicates exclusively via `postMessage`. This is verifiable by inspecting the worker source directly — the `@security NO NETWORK ACCESS` comment at the top of the file is a documented, auditor-facing assertion of this property.
 
-Enforce this guarantee at the infrastructure level with `worker-src 'self'` in your Content Security Policy. See the [Content Security Policy](#content-security-policy) section of the README for a full recommended CSP configuration.
+Enforce this guarantee at the infrastructure level with `worker-src 'self' blob:` in your Content Security Policy. See the [Content Security Policy](#content-security-policy) section of the README for a full recommended CSP configuration.
 
 ### Pattern source string design
 
@@ -341,9 +371,11 @@ A `cancelled` boolean in the worker lifecycle effect prevents state updates from
 
 | Risk                                                 | Severity | Mitigation in FieldShield                  | Recommended application control      |
 | ---------------------------------------------------- | -------- | ------------------------------------------ | ------------------------------------ |
-| `realValueRef` readable on main thread during typing | Medium   | Stored in ref, not state or DOM            | Strict CSP, third-party script audit |
+| `realValueRef` readable on main thread while mounted | Medium   | Stored in ref, not state; cleared by purge() | Strict CSP, third-party script audit, purge() after submit |
 | `GET_TRUTH` callable by any main thread code         | Medium   | None in v1                                 | Scope refs, audit third-party JS     |
-| Worker init failure leaving field unprotected        | Medium   | Auto-fallback to a11yMode + console.error  | Wire onWorkerError, surface warning  |
+| Worker constructor throws                            | Medium   | Auto-fallback to a11yMode + console.error  | Surface a warning to the user        |
+| Worker blocked by CSP: empty values submitted with no error | High | onWorkerError fires; no fallback; collectSecureValues does not reject | Keep worker-src 'self' blob:, handle onWorkerError, block submit |
+| Unmatched text and partial identifiers visible in mask layer | Medium | None, by design                      | a11yMode for fields that must show nothing |
 | Malformed worker message corrupting UI state         | Low      | Payload validated before state update      | None required                        |
 | OS keylogger captures keystrokes                     | High     | None — out of scope                        | Managed devices, EDR                 |
 | Debugger access to worker memory                     | High     | None — out of scope                        | Production build hardening           |
@@ -359,13 +391,13 @@ A `cancelled` boolean in the worker lifecycle effect prevents state updates from
 
 | Control                           | Framework          | FieldShield coverage                                                                              |
 | --------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
-| Technical access controls on ePHI | HIPAA § 164.312(a) | Worker isolation prevents DOM access; NPI and DEA patterns detect healthcare identifiers in forms |
+| Technical access controls on ePHI | HIPAA § 164.312(a) | `input.value` holds only scrambled characters; NPI and DEA patterns detect healthcare identifiers in forms |
 | Audit controls                    | HIPAA § 164.312(b) | `useSecurityLog` provides structured clipboard and submission audit trail                         |
 | Transmission security             | HIPAA § 164.312(e) | `MessageChannel` prevents broadcast interception — application must implement TLS                 |
-| Protect stored cardholder data    | PCI-DSS Req 3      | DOM never contains card numbers — application must implement server-side encryption               |
-| Protect web-facing applications   | PCI-DSS Req 6.4    | Clipboard interception prevents browser-based skimming; SWIFT/BIC detection flags wire transfers  |
-| Logical access controls           | SOC 2 CC6.1        | `getSecureValue()` is the only retrieval path — no DOM access to sensitive values                 |
-| Availability                      | SOC 2 A1           | `maxProcessLength` prevents DoS; worker init fallback keeps field usable if worker unavailable    |
+| Protect stored cardholder data    | PCI-DSS Req 3      | `input.value` does not retain card numbers; digits are visible in the mask layer until the pattern matches. Application must implement server-side encryption |
+| Protect web-facing applications   | PCI-DSS Req 6.4    | Copy and cut handlers write masked text to the clipboard instead of the real value when the selection contains a pattern match, which reduces clipboard-based skimming. Selections with no match are copied as typed. SWIFT/BIC detection (opt-in pattern) flags wire transfers |
+| Logical access controls           | SOC 2 CC6.1        | `getSecureValue()` is the only public API that returns the full value; `input.value` holds only scrambled characters |
+| Availability                      | SOC 2 A1           | `maxProcessLength` limits regex input size; the a11yMode fallback applies only if the Worker constructor throws. A CSP-blocked worker leaves value retrieval broken (see T8) |
 | Change management                 | SOC 2 CC8.1        | All patterns versioned in `patterns.ts` — changes are tracked in git history and CHANGELOG        |
 
 ---

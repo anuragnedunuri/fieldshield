@@ -1,0 +1,173 @@
+
+====================================================================================================
+ENVIRONMENT
+====================================================================================================
+browser        : webkit 26.0
+display mode   : HEADLESS (from resolved Playwright config)
+base url       : http://localhost:4184
+build          : production Vite build (vite.csp.config.ts) served by vite preview
+CSP applied as : real HTTP response header via page.route(), not a <meta> tag
+
+====================================================================================================
+CONDITION A — CONTROL, no CSP header
+====================================================================================================
+
+  -- Consequence 1 probe: DOM state of the SSN field --
+  typed value           : "123-45-6789"
+  input.value (DOM)     : "xxxxxxxxxxx"
+  contains plaintext?   : false
+  is scrambled ('x')?   : true
+  input type attribute  : text
+  input class           : fieldshield-real-input
+  .fieldshield-mask-layer present: true (count=1)
+
+  -- Consequence 2 probe: documented submit path --
+  collectSecureValues() : {"resolved":true,"values":{"ssn":"123-45-6789","dob":"04/17/1962","notes":"Patient reports chest pain. Contact 555-0142."},"lengths":{"ssn":11,"dob":10,"notes":45},"error":null}
+
+  console messages captured: 0
+    (none)
+  uncaught page errors: 0
+  unhandled promise rejections: 0
+  securitypolicyviolation events: 0
+  failed requests: 0
+
+====================================================================================================
+CONDITION B — CSP: worker-src 'none'   (harness page)
+====================================================================================================
+  console messages at mount (before any typing): 6
+    [0] ERROR: Refused to load blob:http://localhost:4184/050e286d-0850-422c-b340-879e333be8bf because it does not appear in the worker-src directive of the Content Security Policy.
+    [1] ERROR: Refused to load blob:http://localhost:4184/349d1967-6cb4-4791-a62e-d0f72d2c16bd because it does not appear in the worker-src directive of the Content Security Policy.
+    [2] ERROR: Refused to load blob:http://localhost:4184/52c8cc6a-5cd9-49d0-9099-9566e731e972 because it does not appear in the worker-src directive of the Content Security Policy.
+    [3] ERROR: [FieldShield] Worker runtime error: unknown error
+    [4] ERROR: [FieldShield] Worker runtime error: unknown error
+    [5] ERROR: [FieldShield] Worker runtime error: unknown error
+
+  -- Consequence 1: does the DOM hold plaintext? --
+  SSN field:
+    typed value         : "123-45-6789"
+    input.value (DOM)   : "xxxxxxxxxxx"
+    contains plaintext? : false
+    is scrambled ('x')? : true
+    input type attribute: text
+    input class         : fieldshield-real-input
+  Clinical Notes field:
+    typed value         : "Patient reports chest pain. Contact 555-0142."
+    input.value (DOM)   : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    contains plaintext? : false
+  .fieldshield-mask-layer count on page : 3
+  .fieldshield-a11y-input count on page : 0
+
+  -- What is visible on screen for the SSN field --
+  mask layer innerText  : ""
+  real input text color : rgba(0, 0, 0, 0)  (transparent => user reads the mask layer only)
+
+  -- onWorkerError callback (README says it is NOT called for CSP failure) --
+  invocations captured  : 3
+    {"field":"ssn","message":null,"filename":null,"type":"error"}
+    {"field":"dob","message":null,"filename":null,"type":"error"}
+    {"field":"notes","message":null,"filename":null,"type":"error"}
+
+  -- Consequence 2: documented submit path --
+  collectSecureValues() resolved : true
+  returned object                : {"ssn":"","dob":"","notes":""}
+  per-field string lengths       : {"ssn":0,"dob":0,"notes":0}
+  threw / rejected?              : null
+  single getSecureValue('ssn')   : {"resolved":false,"value":null,"error":"Error: [FieldShield] getSecureValue timed out after 3000ms."}
+
+  -- Signal accounting --
+  console messages at mount        : 6
+  console messages after typing    : 6 (delta 0)
+  console messages after submit    : 9 (delta 3)
+
+  console messages captured: 9
+    [0] ERROR: Refused to load blob:http://localhost:4184/050e286d-0850-422c-b340-879e333be8bf because it does not appear in the worker-src directive of the Content Security Policy.
+    [1] ERROR: Refused to load blob:http://localhost:4184/349d1967-6cb4-4791-a62e-d0f72d2c16bd because it does not appear in the worker-src directive of the Content Security Policy.
+    [2] ERROR: Refused to load blob:http://localhost:4184/52c8cc6a-5cd9-49d0-9099-9566e731e972 because it does not appear in the worker-src directive of the Content Security Policy.
+    [3] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [4] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [5] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [6] WARNING: [FieldShield] collectSecureValues: field "ssn" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157
+    [7] WARNING: [FieldShield] collectSecureValues: field "dob" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157
+    [8] WARNING: [FieldShield] collectSecureValues: field "notes" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157
+  uncaught page errors: 0
+  unhandled promise rejections: 0
+  securitypolicyviolation events: 3
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+  failed requests: 0
+
+====================================================================================================
+CONDITION C — CSP: worker-src 'none'   (the shipped demo app, index.html)
+====================================================================================================
+  -- Consequence 1 on the shipped app --
+  typed value           : "123-45-6789"
+  input.value (DOM)     : "xxxxxxxxxxx"
+  contains plaintext?   : false
+  input type attribute  : text
+  input class           : fieldshield-real-input
+  .fieldshield-mask-layer count on page: 4
+
+  -- Consequence 2 via the app's own submit button --
+  App.tsx builds its log detail from the collected values as:
+    Object.values(values).filter(Boolean).map(v => `${v.length} chars`).join(" · ")
+  so empty strings are dropped entirely. Security event log after submit:
+    | MEMORY PURGED
+    | 3:06:10 PM
+    | All fields
+    | Worker memory zeroed
+    | SUBMITTED
+    | 3:06:10 PM
+    | All fields
+    | retrieved securely
+    | 
+
+  console messages captured: 18
+    [0] ERROR: Failed to load resource: the server responded with a status of 404 (Not Found)
+         at http://localhost:4184/_vercel/insights/script.js:0:0
+    [1] LOG: [Vercel Web Analytics] Failed to load script from /_vercel/insights/script.js. Be sure to enable Web Analytics for your project and deploy again. See https://vercel.com/docs/analytics/quickstart for more information.
+         at http://localhost:4184/assets/main-RGWtyAPk.js:0:9260
+    [2] ERROR: Refused to load blob:http://localhost:4184/795edb3d-8d3f-40fc-9738-5caff5c66dc5 because it does not appear in the worker-src directive of the Content Security Policy.
+    [3] ERROR: Refused to load blob:http://localhost:4184/f07b5000-f35f-48df-a7ad-2d22c45443ee because it does not appear in the worker-src directive of the Content Security Policy.
+    [4] ERROR: Refused to load blob:http://localhost:4184/b1abb3ef-42e5-426b-8f51-50ed405eff78 because it does not appear in the worker-src directive of the Content Security Policy.
+    [5] ERROR: Refused to load blob:http://localhost:4184/f36035ed-7619-49f0-a064-6dd1d357e614 because it does not appear in the worker-src directive of the Content Security Policy.
+    [6] ERROR: Refused to load blob:http://localhost:4184/2ea8b0f0-d51b-4344-96af-86da5bc6ff73 because it does not appear in the worker-src directive of the Content Security Policy.
+    [7] ERROR: Failed to load resource: the server responded with a status of 404 (Not Found)
+         at http://localhost:4184/_vercel/speed-insights/script.js:0:0
+    [8] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [9] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [10] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [11] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [12] ERROR: [FieldShield] Worker runtime error: unknown error
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625
+    [13] LOG: [Vercel Speed Insights] Failed to load script from /_vercel/speed-insights/script.js. Please check if any content blockers are enabled and try again.
+         at http://localhost:4184/assets/main-RGWtyAPk.js:0:10839
+    [14] WARNING: [FieldShield] collectSecureValues: field "clinicalNotes" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157
+    [15] WARNING: [FieldShield] collectSecureValues: field "patientNotes" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157
+    [16] WARNING: [FieldShield] collectSecureValues: field "apiKey" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157
+    [17] WARNING: [FieldShield] collectSecureValues: field "ssn" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.
+         at http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157
+  uncaught page errors: 0
+  unhandled promise rejections: 0
+  securitypolicyviolation events: 5
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+    {"violatedDirective":"worker-src","effectiveDirective":"worker-src","blockedURI":"blob","originalPolicy":"worker-src 'none'","disposition":"enforce"}
+  failed requests: 2
+    GET http://localhost:4184/_vercel/insights/script.js — Load request cancelled
+    GET http://localhost:4184/_vercel/speed-insights/script.js — Load request cancelled

@@ -1,0 +1,93 @@
+{
+  "probe": {
+    "resolved": true,
+    "values": {
+      "ssn": "",
+      "dob": "",
+      "notes": ""
+    },
+    "lengths": {
+      "ssn": 0,
+      "dob": 0,
+      "notes": 0
+    },
+    "error": null
+  },
+  "single": {
+    "resolved": false,
+    "value": null,
+    "error": "Error: [FieldShield] getSecureValue timed out after 3000ms."
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "[JavaScript Error: \"Content-Security-Policy: The page’s settings blocked a worker script (worker-src) at blob:http://localhost:4184/91173c8b-cd67-4a83-b4b7-2f54a3e53dda from being executed because it violates the following directive: “worker-src 'none'”\" {file: \"http://localhost:4184/csp-harness.html\" line: 0}]",
+      "location": "http://localhost:4184/csp-harness.html:0:1"
+    },
+    {
+      "type": "error",
+      "text": "[JavaScript Error: \"Content-Security-Policy: The page’s settings blocked a worker script (worker-src) at blob:http://localhost:4184/28e362e7-2689-446b-bc2b-37ec51b9b4f1 from being executed because it violates the following directive: “worker-src 'none'”\" {file: \"http://localhost:4184/csp-harness.html\" line: 0}]",
+      "location": "http://localhost:4184/csp-harness.html:0:1"
+    },
+    {
+      "type": "error",
+      "text": "[JavaScript Error: \"Content-Security-Policy: The page’s settings blocked a worker script (worker-src) at blob:http://localhost:4184/5c502b3c-bce2-40ac-97fe-4f7516f455c8 from being executed because it violates the following directive: “worker-src 'none'”\" {file: \"http://localhost:4184/csp-harness.html\" line: 0}]",
+      "location": "http://localhost:4184/csp-harness.html:0:1"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40620"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"ssn\" failed to retrieve value. Error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"dob\" failed to retrieve value. Error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"notes\" failed to retrieve value. Error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5153"
+    }
+  ],
+  "pageErrors": [],
+  "violations": [
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    },
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    },
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    }
+  ],
+  "unhandled": []
+}
