@@ -88,11 +88,13 @@ The following identifiers are available as opt-in patterns. They were excluded f
 
 **Threat:** A user selects sensitive text and copies it to the clipboard, from which it may be pasted into an LLM chat interface, email, or unsecured application. A browser extension monitoring clipboard contents may also capture it.
 
-**Mitigation:** FieldShield intercepts `copy` events and writes masked content (`█` characters) to the clipboard via `e.clipboardData.setData()`. The selection range is mapped from scrambled DOM coordinates to real value coordinates, so partial copies also produce accurately masked output. The clipboard never receives the real value.
+**Mitigation:** FieldShield intercepts `copy` events and sets the clipboard content itself via `e.clipboardData.setData()`. When the selection contains a pattern match, it writes the masked text for the selection: matched characters as `█`, other characters as typed. When the selection contains no pattern match, the real selected text is copied. The selection range is mapped from scrambled DOM coordinates to real value coordinates, so only the selected portion is written.
 
-The `onSensitiveCopyAttempt` callback fires with a `SensitiveClipboardEvent` payload containing the timestamp, field label, matched pattern names, masked preview, and event type — enabling real-time audit logging.
+**Scope:** The clipboard is protected only for pattern-matched text. Names, free text, and any selection that does not include a match reach the clipboard unchanged. Masking also depends on the worker's most recent output. If the worker is blocked or has reported an error (see T8), that output is empty and the real selected text is copied.
 
-**Verification:** Confirmed by Playwright tests reading the real system clipboard after a copy operation and asserting it contains `█` characters and not the real value.
+When masked text is written, the `onSensitiveCopyAttempt` callback fires with a `SensitiveClipboardEvent` payload containing the timestamp, field label, matched pattern names, masked preview, and event type — enabling real-time audit logging.
+
+**Verification:** Confirmed by Playwright tests reading the real system clipboard after copying a pattern-matched value and asserting it contains `█` characters and not the real value.
 
 ---
 
@@ -100,7 +102,7 @@ The `onSensitiveCopyAttempt` callback fires with a `SensitiveClipboardEvent` pay
 
 **Threat:** Same as T2 but via a cut operation. Additionally, cut operations must correctly update the field state — the cut portion must be removed from both the DOM and worker memory, and subsequent keystrokes must not produce spurious characters.
 
-**Mitigation:** FieldShield intercepts `cut` events identically to copy events — masked content goes to the clipboard. After the cut, the real value is spliced to remove the cut portion, the DOM is re-scrambled to match the new length, `processText` is called with the new value, and `setSelectionRange` restores the cursor via `requestAnimationFrame` so the DOM update has committed before cursor placement.
+**Mitigation:** FieldShield handles `cut` events with the same handler as copy events, with the same rule: masked text goes to the clipboard when the selection contains a pattern match, and the real selected text otherwise. After the cut, the real value is spliced to remove the cut portion, the DOM is re-scrambled to match the new length, `processText` is called with the new value, and `setSelectionRange` restores the cursor via `requestAnimationFrame` so the DOM update has committed before cursor placement.
 
 **Verification:** Playwright tests confirm that the DOM length shortens after a cut, the clipboard contains masked content, and typing after a full cut produces exactly one character — not a spurious extra character from DOM/ref desync.
 

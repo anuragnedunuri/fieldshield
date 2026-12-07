@@ -15,6 +15,7 @@ Sensitive input protection for React applications. Keeps typed values out of `in
 ## Contents
 
 - [How it works](#how-it-works)
+- [Research](#research)
 - [Installation](#installation)
 - [Framework compatibility](#framework-compatibility)
 - [Quick start](#quick-start)
@@ -43,9 +44,19 @@ FieldShield protects against three attack vectors:
 
 **DOM scraping** — Browser extensions, session recording tools (FullStory, LogRocket), and automated scrapers read `input.value` from the DOM. FieldShield keeps the canonical value in a Web Worker thread and writes only scrambled `x` characters back to `input.value` on every change, so code that reads `input.value` gets no real characters. Two limits apply. A plaintext copy is also held in a main-thread ref while the field is mounted. And the visible overlay is a DOM node that shows any text not matched by a pattern. See [Known limitations](#known-limitations).
 
-**Clipboard exfiltration** — Users accidentally copy sensitive text into LLMs, email clients, or unsecured applications. FieldShield intercepts copy and cut events and writes masked content (`█` characters) to the clipboard instead of the real value. The selection indices are preserved so partial copies also produce masked output.
+**Clipboard exfiltration** — Users accidentally copy sensitive text into LLMs, email clients, or unsecured applications. FieldShield intercepts copy and cut events. When the selected text contains a pattern match, it writes the masked version of the selection to the clipboard, with each matched character replaced by `█`. Unmatched characters in the selection are copied as typed. When the selection contains no match, the real selected text is copied.
 
 **Paste exposure** — Sensitive data pasted from another source lands in the DOM and may be captured by recording tools. FieldShield intercepts paste events, scans the pasted content against all active patterns, and fires `onSensitivePaste` with the findings. Returning `false` from the callback blocks the paste entirely.
+
+---
+
+## Research
+
+FieldShield's architecture and measurements are described in a peer-reviewed paper:
+
+> A. Nedunuri, "Browser-Layer PHI Protection via Web Worker Thread Isolation: Defending Healthcare Applications Against Session Recorders, Browser Extensions, and AI Vision APIs," in _2026 18th International Conference on Security of Information and Networks (SIN)_, IEEE, 2026. DOI: [10.1109/SIN71704.2026.11797333](https://doi.org/10.1109/SIN71704.2026.11797333)
+
+The paper's measurements are reproducible with the harnesses documented in [`bench-results/`](./bench-results/README.md).
 
 ---
 
@@ -404,7 +415,7 @@ Forwarded from the underlying input element.
 
 `(event: SensitiveClipboardEvent) => void` — optional
 
-Fired when the user copies or cuts from the field while sensitive patterns are present. The clipboard receives the masked text instead of the real value. Use this to surface a toast notification or write a security audit log.
+Fired when the user copies or cuts a selection that contains a pattern match. In that case the clipboard receives the masked text for the selection instead of the real value. It is not fired, and the real selected text is copied, when the selection contains no match, even if another part of the field does. Use this to surface a toast notification or write a security audit log.
 
 ### `onSensitivePaste`
 
@@ -893,7 +904,9 @@ The real input is transparent. Keyboard events and cursor positioning happen on 
 
 ### Clipboard masking
 
-Copy and cut events are intercepted via `onCopy`/`onCut` handlers. When sensitive patterns are present, `e.clipboardData.setData()` writes the masked string (with `█` characters) rather than the real value. The selection range is mapped from the scrambled DOM coordinates to the real value coordinates to produce accurate partial-selection masking.
+Copy and cut events are intercepted via `onCopy`/`onCut` handlers. When the selected range contains a pattern match, `e.clipboardData.setData()` writes the masked string for that range (matched characters as `█`, other characters as typed) rather than the real value. When the selected range contains no match, the real selected text is written. The selection range is mapped from the scrambled DOM coordinates to the real value coordinates, so only the selected portion is written in either case.
+
+Masking uses the worker's most recent `masked` output. If the worker is blocked or has reported an error, that output is empty, no match is found in the selection, and the real selected text is copied.
 
 ### Paste scanning
 
