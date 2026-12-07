@@ -1,0 +1,173 @@
+
+================================================================================================================
+FieldShield — per-keystroke Worker postMessage latency
+================================================================================================================
+build            : PROD — production Vite build (minified React, StrictMode is a no-op), served by vite preview
+base url         : http://localhost:4183
+browser          : chromium 145.0.7632.6
+display mode     : HEADLESS  (from resolved config, not UA sniffing)
+user agent       : Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.7632.6 Safari/537.36
+playwright       : 1.58.2
+machine          : Intel(R) Core(TM) Ultra 7 155H
+                   22 logical cores, 31.5 GB RAM, 12.5 GB free
+os               : win32 10.0.26200 (x64), node v24.18.0
+cpu during run   : 9.6% avg whole-machine utilisation over 84.2s wall clock
+workers created  : 5; mask layers mapped: 4
+frame period     : 16.70 ms (measured, median of 120 rAF deltas)
+clock resolution : MEASURED 0.1000 ms (min positive delta, 2982 samples, 4 distinct); assumed 0.1 ms
+3rd-party RUM    : BLOCKED (2 requests aborted)
+repeat index     : 0
+
+sample size      : 799 measured keystrokes (fast 372 / rapid 219 / moderate 208)
+idle probes      : 120   total incl. warm-up + clears: 1199
+PROCESS posted   : 1199   UPDATE matched: 1199   orphans: 0
+
+----------------------------------------------------------------------------------------------------------------
+[A] KEYSTROKE-PATH LATENCY (ms) — what the user waits
+    postMessage -> UPDATE handler entry. INCLUDES main-thread event-loop wait.
+----------------------------------------------------------------------------------------------------------------
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+ALL                                   799     0.6      2.5     9.0    13.7    15.2     16.3    17.3      1%
+  fast tier (~32ms cadence)           372     0.6      8.8     8.4    15.1    15.7     16.7    17.3      1%
+  rapid tier (~47ms cadence)          219     0.6      1.1     6.9    12.9    14.5     15.6    17.0      0%
+  moderate tier (~126ms cadence)      208     0.7      1.0     0.2     1.3     1.5     10.6    11.4      0%
+
+  fast/ssn                             66     0.6      9.0     7.4    15.0    15.2    16.7=    16.7      2%
+  fast/med                             90     0.8      9.3     8.4    14.9    15.8    16.6=    16.6      0%
+  fast/note                           216     0.9      8.2     8.7    15.2    15.9     16.7    17.3      2%
+  rapid/ssn                            44     0.6      1.1     7.5    12.6    14.5    15.6=    15.6      0%
+  rapid/med                            60     0.6      1.0     6.8    11.8    13.2    15.0=    15.0      0%
+  rapid/note                          115     0.7      1.2     6.8    13.0    14.9     15.6    17.0      1%
+  mod/ssn                              33     0.7      0.9     0.3     1.2    10.1    10.6=    10.6      0%
+  mod/med                              60     0.7      0.9     0.1     1.1     1.2    11.4=    11.4      0%
+  mod/note                            115     0.9      1.1     0.2     1.4     1.5      1.6    10.9      0%
+
+  '=' on p99 means n<100, where nearest-rank p99 IS the max and adds no information.
+  95% bootstrap CI  median [1.6, 3.9]  p95 [14.8, 15.5]  p99 [16.0, 16.7]
+  mean 5.5 / sd 5.2 — NOT a typical value; the distribution is not unimodal (see [D]).
+
+----------------------------------------------------------------------------------------------------------------
+[B] DECOMPOSITION — how much of [A] is main-thread unavailability?
+----------------------------------------------------------------------------------------------------------------
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+  main-thread availability delay (n=799)  799     0.6      2.4     9.0    13.7    15.1     16.2    17.3      1%
+  residual (rtt - availability)       799     0.0      0.0     0.0     0.1     0.1      0.1     0.2      0%
+
+----------------------------------------------------------------------------------------------------------------
+[C] IDLE CONTROL — true postMessage round-trip cost
+    PROCESS posted from an idle main thread, 150ms apart, no keystroke, no React work.
+----------------------------------------------------------------------------------------------------------------
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+  ALL idle probes                     120     0.1      0.2     0.1     0.3     0.3      1.2     1.7      0%
+    len 1 chars                        20     0.1      0.2     0.1     0.3     0.3     1.7=     1.7      0%
+    len 11 chars                       20     0.1      0.2     0.1     0.3     0.3     1.2=     1.2      0%
+    len 30 chars                       20     0.1      0.2     0.1     0.2     0.2     0.2=     0.2      0%
+    len 60 chars                       20     0.1      0.2     0.1     0.2     0.3     0.4=     0.4      0%
+    len 120 chars                      20     0.1      0.2     0.1     0.2     0.3     0.3=     0.3      0%
+    len 200 chars                      20     0.1      0.2     0.0     0.3     0.3     0.4=     0.4      0%
+
+----------------------------------------------------------------------------------------------------------------
+[D] DISTRIBUTION of [A] (1ms bins)
+----------------------------------------------------------------------------------------------------------------
+       0-1ms |  157  19.6%  #########################################
+       1-2ms |  224  28.0%  ##########################################################
+       2-3ms |   23   2.9%  ######
+       3-4ms |   23   2.9%  ######
+       4-5ms |   24   3.0%  ######
+       5-6ms |   27   3.4%  #######
+       6-7ms |   30   3.8%  ########
+       7-8ms |   33   4.1%  #########
+       8-9ms |   26   3.3%  #######
+      9-10ms |   32   4.0%  ########
+     10-11ms |   39   4.9%  ##########
+     11-12ms |   23   2.9%  ######
+     12-13ms |   29   3.6%  ########
+     13-14ms |   37   4.6%  ##########
+     14-15ms |   23   2.9%  ######
+     15-16ms |   34   4.3%  #########
+     16-17ms |   12   1.5%  ###
+     17-18ms |    3   0.4%  #
+
+  antimode at 2ms splits the sample:
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+  fast mode  (<2ms, 47.7%)            381     0.6      1.0     0.2     1.3     1.5      1.7     1.9      0%
+  slow mode  (>=2ms, 52.3%)           418     2.0      9.4     7.0    15.1    15.7     16.7    17.3      1%
+  slow-mode proportion 95% Wilson CI: [48.8%, 55.8%]
+
+  quantile grid (ms):
+    p1=0.7  p5=0.8  p10=0.9  p25=1.0  p50=2.5  p75=10.0  p90=13.7  p95=15.2  p99=16.3
+
+----------------------------------------------------------------------------------------------------------------
+[E] KEYSTROKE-PATH LATENCY BY PAYLOAD LENGTH, STRATIFIED BY CADENCE
+    Pooling across cadences would confound length with cadence — only the free-text
+    field produces long payloads, and cadence dominates this dataset.
+----------------------------------------------------------------------------------------------------------------
+  fast tier:
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+    len 1-10                          100     0.6      9.0     7.1    14.2    15.0     15.3    15.4      0%
+    len 11-30                          86     1.1      9.3     9.3    15.2    15.8    16.7=    16.7      1%
+    len 31-60                          30     1.1      7.5     8.3    14.4    15.8    16.2=    16.2      0%
+    len 61-120                         60     0.9      7.9     8.4    15.4    16.2    16.7=    16.7      3%
+    len 121-250                        96     1.0      8.8     9.2    15.5    16.0    17.3=    17.3      2%
+
+  rapid tier:
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+    len 1-10                           70     0.6      1.1     7.7    11.8    14.2    15.6=    15.6      0%
+    len 11-30                          64     0.6      1.1     6.6    12.9    14.5    15.2=    15.2      0%
+    len 31-60                          30     0.7      1.0     6.4    12.6    13.4    15.1=    15.1      0%
+    len 61-120                         55     0.8      1.3     7.2    13.0    14.9    17.0=    17.0      2%
+
+  mod tier:
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+    len 1-10                           60     0.7      0.9     0.3     1.5    10.1    11.4=    11.4      0%
+    len 11-30                          63     0.7      0.9     0.3     1.2     1.3     1.5=     1.5      0%
+    len 31-60                          30     0.9      1.0     0.3     1.5     1.5     1.6=     1.6      0%
+    len 61-120                         55     0.9      1.1     0.2     1.3     1.5     1.6=     1.6      0%
+
+----------------------------------------------------------------------------------------------------------------
+[F] END-TO-END (ms) — keystroke -> visible mask layer updated
+----------------------------------------------------------------------------------------------------------------
+series                                  n     min   median     iqr     p90     p95      p99     max >=frame
+  -> DOM commit (n=799)               799     0.7      2.7     8.9    14.0    15.3     16.5    17.6      1%
+  -> frame ready (n=799)              799     0.8     19.1    14.4    30.1    31.4     33.0    33.7     59%
+  18 keystrokes were coalesced by React into a later render and never
+  independently committed; they are excluded from the DOM-commit row rather than being
+  credited with a subsequent keystroke's commit time. Real DOM commits: 1181.
+
+----------------------------------------------------------------------------------------------------------------
+[G] ACHIEVED TYPING CADENCE (ms between keystrokes, measured in-page)
+----------------------------------------------------------------------------------------------------------------
+series                                  n     min   median    mean     p95     max       sd
+  fast/ssn (requested 20ms)            60    25.1     31.3    31.1    32.5    34.9      1.4
+  fast/med (requested 20ms)            87    25.0     31.4    31.6    33.7    60.2      3.4
+  fast/note (requested 20ms)          215    24.1     31.5    31.5    32.9    37.2      1.1
+  rapid/ssn (requested 35ms)           40    37.4     47.3    47.0    49.0    50.5      1.9
+  rapid/med (requested 35ms)           58    44.2     47.1    47.2    48.9    50.8      1.0
+  rapid/note (requested 35ms)         114    45.3     47.2    47.2    48.4    49.3      0.7
+  mod/ssn (requested 110ms)            30   112.3    125.5   124.3   127.9   128.0      4.3
+  mod/med (requested 110ms)            58   111.6    125.8   124.8   128.2   130.1      3.8
+  mod/note (requested 110ms)          114   112.7    126.0   125.6   127.5   127.9      2.4
+
+----------------------------------------------------------------------------------------------------------------
+[H] THRESHOLD CHECKS (keystroke-path latency)
+----------------------------------------------------------------------------------------------------------------
+over 100ms : 0 / 799   (rate not proven zero; 95% upper bound 0.38%)
+over  50ms : 0 / 799   (95% upper bound 0.38%)
+>= 1 frame (16.70ms) : 6 / 799 = 0.8%  (95% Wilson CI [0.3%, 1.6%])
+maximum observed : 17.3 ms
+note: p99.9 is not reported — it requires n>=1000; at n=799 it would return the max.
+
+slowest 10 keystrokes:
+     17.3 ms   label=fast/note    payloadLen= 200  worker=1  availability=17.3ms
+     17.0 ms   label=fast/note    payloadLen= 152  worker=1  availability=16.9ms
+     17.0 ms   label=rapid/note   payloadLen=  95  worker=1  availability=16.9ms
+     16.7 ms   label=fast/ssn     payloadLen=  11  worker=3  availability=16.6ms
+     16.7 ms   label=fast/note    payloadLen=  67  worker=1  availability=16.7ms
+     16.7 ms   label=fast/note    payloadLen=  93  worker=1  availability=16.7ms
+     16.6 ms   label=fast/med     payloadLen=  20  worker=4  availability=16.6ms
+     16.3 ms   label=fast/med     payloadLen=  18  worker=4  availability=16.2ms
+     16.2 ms   label=fast/note    payloadLen=  48  worker=1  availability=16.2ms
+     16.2 ms   label=fast/note    payloadLen=  66  worker=1  availability=16.2ms
+
+raw samples written to: C:\Dev\ReactAISentinel\react-ai-sentinel\bench-results\crossengine-worker-latency-chromium-prod-headless-r0.json
+================================================================================================================

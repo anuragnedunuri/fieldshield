@@ -297,10 +297,17 @@ export interface FieldShieldInputProps {
    * messages. If the error is persistent, consider displaying a warning and
    * asking the user to refresh.
    *
-   * If the worker fails to initialize entirely (e.g. due to a strict CSP),
-   * the component automatically falls back to `a11yMode` — this callback is
-   * NOT called in that case. Listen for the `a11yMode` fallback by providing
-   * `onWorkerError` and checking whether `e.message` contains "initialize".
+   * This callback IS called when a Content Security Policy blocks the worker.
+   * In the engines measured (Chromium 145, Firefox 146, WebKit 26),
+   * `new Worker()` does not throw under `worker-src 'none'`. The block arrives
+   * afterward as an `error` event, so this callback fires once per field and
+   * there is NO automatic fallback to `a11yMode`. In that state
+   * `getSecureValue()` times out and `collectSecureValues()` resolves with
+   * empty strings, so block form submission once this callback has fired.
+   *
+   * The `a11yMode` fallback runs only if the `Worker` constructor throws
+   * synchronously. This callback is NOT called on that path; the failure is
+   * logged to `console.error`.
    *
    * @param error - The ErrorEvent from the worker's onerror handler.
    *

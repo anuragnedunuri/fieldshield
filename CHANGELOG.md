@@ -11,6 +11,21 @@ Pattern updates are **minor releases**, not patches. A new pattern could start f
 
 ---
 
+## [Unreleased]
+
+### Documentation
+
+No library logic changes. One JSDoc comment (`onWorkerError`) was corrected. README and THREAT_MODEL were corrected to match measured behavior (see `bench-results/`). These corrections apply to every 1.x release, including the statements in the 1.0.0 entry below.
+
+- The value is not stored only in the worker. A plaintext copy is kept on the main thread in `realValueRef` while the field is mounted, until `purge()` is called.
+- A CSP that blocks the worker does not trigger the `a11yMode` fallback. `onWorkerError` fires, and `collectSecureValues()` resolves with empty strings and no error. The fallback runs only if the `Worker` constructor throws.
+- Only pattern-matched text is masked in the visible overlay. Other text, and the prefix of an identifier still being typed, is readable in the mask layer DOM node.
+- Browser undo (Ctrl+Z) is not handled or suppressed.
+- THREAT_MODEL now recommends `worker-src 'self' blob:`. The earlier `worker-src 'self'` would block the worker.
+- Added Firefox 146 and WebKit 26 measurement files to `bench-results/`, with the cross-engine harness specs and configs that produce them.
+
+---
+
 ## [1.1.4] — 2026-04-13
 
 > All v1.1.x releases have been CSS and UX refinements. The Web Worker

@@ -1,0 +1,93 @@
+{
+  "probe": {
+    "resolved": true,
+    "values": {
+      "ssn": "",
+      "dob": "",
+      "notes": ""
+    },
+    "lengths": {
+      "ssn": 0,
+      "dob": 0,
+      "notes": 0
+    },
+    "error": null
+  },
+  "single": {
+    "resolved": false,
+    "value": null,
+    "error": "Error: [FieldShield] getSecureValue timed out after 3000ms."
+  },
+  "console": [
+    {
+      "type": "error",
+      "text": "Refused to load blob:http://localhost:4184/050e286d-0850-422c-b340-879e333be8bf because it does not appear in the worker-src directive of the Content Security Policy.",
+      "location": ""
+    },
+    {
+      "type": "error",
+      "text": "Refused to load blob:http://localhost:4184/349d1967-6cb4-4791-a62e-d0f72d2c16bd because it does not appear in the worker-src directive of the Content Security Policy.",
+      "location": ""
+    },
+    {
+      "type": "error",
+      "text": "Refused to load blob:http://localhost:4184/52c8cc6a-5cd9-49d0-9099-9566e731e972 because it does not appear in the worker-src directive of the Content Security Policy.",
+      "location": ""
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625"
+    },
+    {
+      "type": "error",
+      "text": "[FieldShield] Worker runtime error: unknown error",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:8:40625"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"ssn\" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"dob\" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157"
+    },
+    {
+      "type": "warning",
+      "text": "[FieldShield] collectSecureValues: field \"notes\" failed to retrieve value. Error: [FieldShield] getSecureValue timed out after 3000ms.",
+      "location": "http://localhost:4184/assets/collectSecureValue-DMQmVKfS.js:11:5157"
+    }
+  ],
+  "pageErrors": [],
+  "violations": [
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    },
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    },
+    {
+      "violatedDirective": "worker-src",
+      "effectiveDirective": "worker-src",
+      "blockedURI": "blob",
+      "originalPolicy": "worker-src 'none'",
+      "disposition": "enforce"
+    }
+  ],
+  "unhandled": []
+}
